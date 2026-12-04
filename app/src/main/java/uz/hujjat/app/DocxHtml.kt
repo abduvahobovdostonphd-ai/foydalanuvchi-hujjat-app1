@@ -454,9 +454,30 @@ class DocxHtml(private val pkg: Map<String, ByteArray>) {
         val cy = ext?.getAttribute("cy")?.toLongOrNull() ?: 0L
         val w = if (cx > 0) cx / 9525.0 else 0.0
         val h = if (cy > 0) cy / 9525.0 else 0.0
+        var fl = ""
+        val anchor = d.descendants("anchor").firstOrNull()
+        if (anchor != null) {
+            val ph = anchor.descendants("positionH").firstOrNull()
+            val al = ph?.descendants("align")?.firstOrNull()?.textContent?.trim()
+            val off = ph?.descendants("posOffset")?.firstOrNull()?.textContent?.trim()?.toLongOrNull()
+            fl = when {
+                al == "right" -> "right"
+                al == "center" -> "center"
+                al == "left" -> "left"
+                off != null && off / 9525.0 > (pageW - mL - mR) / 2.0 -> "right"
+                else -> "left"
+            }
+        }
         sb.append("<img data-rid=\"").append(escHtml(rid)).append("\" src=\"").append(src).append('"')
         if (w > 0) sb.append(" width=\"").append(w.toInt()).append("\" height=\"").append(h.toInt()).append('"')
-        sb.append(" style=\"max-width:100%;\">")
+        if (fl.isNotEmpty()) sb.append(" data-float=\"").append(fl).append('"')
+        val fcss = when (fl) {
+            "left" -> "float:left;margin:0 12px 6px 0;"
+            "right" -> "float:right;margin:0 0 6px 12px;"
+            "center" -> "display:block;margin:6px auto;"
+            else -> ""
+        }
+        sb.append(" style=\"max-width:100%;").append(fcss).append("\">")
     }
 
     private fun pict(p: Element, sb: StringBuilder) {
@@ -612,7 +633,7 @@ class DocxHtml(private val pkg: Map<String, ByteArray>) {
         sbOut.append("<div id=\"doc\" contenteditable=\"false\" spellcheck=\"false\" style=\"width:")
             .append(contentW).append("px;min-height:").append(pageH - mT - mB)
             .append("px;padding:").append(mT).append("px ").append(mR).append("px ").append(mB).append("px ").append(mL).append("px;\">")
-        sbOut.append(bodyHtml).append("</div><script>window.NUM=").append(numJson()).append(";")
+        sbOut.append(bodyHtml).append("</div><script>window.PG={h:").append(pageH).append(",mt:").append(mT).append(",mb:").append(mB).append("};window.NUM=").append(numJson()).append(";")
             .append(Assets.text("word.js")).append("</script></body></html>")
         return sbOut.toString()
     }

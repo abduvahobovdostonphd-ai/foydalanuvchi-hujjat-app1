@@ -146,13 +146,23 @@ object DocxPatch {
             ctx.rels.append("<Relationship Id=\"$rid\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"media/$name\"/>")
         }
         val id = 1000 + ++ctx.imgCounter
-        return "<w:r><w:drawing><wp:inline xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">" +
-            "<wp:extent cx=\"$cx\" cy=\"$cy\"/><wp:docPr id=\"$id\" name=\"Picture $id\"/>" +
+        val fl = o.optString("fl", "")
+        val wpNs = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+        val head = if (fl.isEmpty()) {
+            "<wp:inline xmlns:wp=\"$wpNs\" distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"><wp:extent cx=\"$cx\" cy=\"$cy\"/>"
+        } else {
+            "<wp:anchor xmlns:wp=\"$wpNs\" distT=\"0\" distB=\"76200\" distL=\"114300\" distR=\"114300\" simplePos=\"0\" relativeHeight=\"251658240\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">" +
+                "<wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"margin\"><wp:align>$fl</wp:align></wp:positionH>" +
+                "<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx=\"$cx\" cy=\"$cy\"/><wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/>" +
+                (if (fl == "center") "<wp:wrapTopAndBottom/>" else "<wp:wrapSquare wrapText=\"bothSides\"/>")
+        }
+        val tailTag = if (fl.isEmpty()) "</wp:inline>" else "</wp:anchor>"
+        return "<w:r><w:drawing>" + head + "<wp:docPr id=\"$id\" name=\"Picture $id\"/>" +
             "<a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">" +
             "<pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:nvPicPr><pic:cNvPr id=\"$id\" name=\"Picture $id\"/><pic:cNvPicPr/></pic:nvPicPr>" +
             "<pic:blipFill><a:blip xmlns:r=\"${Ns.R}\" r:embed=\"${esc(rid)}\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>" +
             "<pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"$cx\" cy=\"$cy\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr>" +
-            "</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>"
+            "</pic:pic></a:graphicData></a:graphic>" + tailTag + "</w:drawing></w:r>"
     }
 
     private fun runsXml(runs: JSONArray, ctx: Ctx): String {
