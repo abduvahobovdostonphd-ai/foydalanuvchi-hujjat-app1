@@ -68,7 +68,7 @@ fun HtmlView(html: String, bridge: JsBridge, modifier: Modifier, onWeb: (WebView
                 settings.loadWithOverviewMode = true
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
-                if (Build.VERSION.SDK_INT >= 29) settings.isForceDarkAllowed = false
+                if (Build.VERSION.SDK_INT >= 29) isForceDarkAllowed = false
                 setBackgroundColor(0xFFD6D9DE.toInt())
                 addJavascriptInterface(bridge, "Android")
                 loadDataWithBaseURL("https://doc.local/", html, "text/html", "utf-8", null)
