@@ -48,14 +48,22 @@ object Parsers {
         val content: Content = when (ext) {
             "pdf" -> Content.Pdf(PdfHolder(ctx, uri))
 
-            "docx", "dotx" -> {
+            "docx", "dotx", "doc", "dot", "rtf" -> {
                 Assets.ctx = ctx.applicationContext
                 val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: throw IllegalStateException("Faylni ochib bo'lmadi.")
-                val pkg = try { readPackage(bytes) } catch (e: Exception) {
-                    throw IllegalStateException("DOCX fayli buzilgan.")
+                val kind = Legacy.sniff(bytes).ifEmpty {
+                    when (ext) { "rtf" -> "rtf"; "doc", "dot" -> "doc"; else -> "docx" }
                 }
-                Content.Docx(bytes, DocxHtml(pkg).render())
+                val docx = when (kind) {
+                    "rtf" -> Legacy.rtfToDocx(bytes)
+                    "doc" -> Legacy.docToDocx(bytes)
+                    else -> bytes
+                }
+                val pkg = try { readPackage(docx) } catch (e: Exception) {
+                    throw IllegalStateException("Hujjat fayli buzilgan yoki formati noto'g'ri.")
+                }
+                Content.Docx(docx, DocxHtml(pkg).render())
             }
 
             "pptx", "ppsx" -> {
@@ -97,7 +105,7 @@ object Parsers {
             "txt", "md", "json", "xml", "log", "html", "htm", "ini", "yaml", "yml" ->
                 Content.Text(readPlain(ctx, uri))
 
-            "doc", "xls", "ppt" ->
+            "xls", "ppt" ->
                 throw IllegalStateException(
                     "Eski .$ext formati hozircha qo'llab-quvvatlanmaydi. " +
                         "Faylni .${ext}x formatida saqlab qayta urinib ko'ring."

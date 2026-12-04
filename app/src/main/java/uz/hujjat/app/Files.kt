@@ -16,12 +16,12 @@ data class Entry(
 
 object Files {
     val known = setOf(
-        "pdf", "docx", "dotx", "doc", "xlsx", "xls", "pptx", "ppsx", "ppt",
+        "pdf", "docx", "dotx", "doc", "dot", "rtf", "xlsx", "xls", "pptx", "ppsx", "ppt",
         "odt", "ott", "ods", "odp", "txt", "csv", "tsv", "md", "json", "xml", "log"
     )
 
     fun kindOf(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {
-        "doc", "docx", "dotx", "odt", "ott" -> "Hujjat"
+        "doc", "dot", "rtf", "docx", "dotx", "odt", "ott" -> "Hujjat"
         "xls", "xlsx", "ods", "csv", "tsv" -> "Jadval"
         "ppt", "pptx", "ppsx", "odp" -> "Slayd"
         "pdf" -> "PDF"
