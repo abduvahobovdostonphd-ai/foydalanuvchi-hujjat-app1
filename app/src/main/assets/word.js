@@ -46,14 +46,24 @@ function schedPg(){clearTimeout(pgTimer);pgTimer=setTimeout(paginate,350);}
 function rmSpacers(){
  var old=doc.querySelectorAll('[data-pgsp]');
  for(var i=0;i<old.length;i++)old[i].parentNode.removeChild(old[i]);
+ var pd=doc.querySelectorAll('[data-pgpad]');
+ for(var j=0;j<pd.length;j++){pd[j].style.paddingTop=pd[j].getAttribute('data-pgpad');pd[j].removeAttribute('data-pgpad');}
 }
 function leaves(){
  var out=[];
  Array.prototype.slice.call(doc.children).forEach(function(b){
   var tg=b.tagName;
-  if(tg==='TABLE'){Array.prototype.slice.call(b.rows).forEach(function(r){out.push({el:r,k:'row'});});}
-  else if(tg==='UL'||tg==='OL'){Array.prototype.slice.call(b.children).forEach(function(li){if(li.tagName==='LI')out.push({el:li,k:'p'});});}
-  else out.push({el:b,k:'p'});
+  if(tg==='TABLE'){
+   var rows=Array.prototype.slice.call(b.rows),cover=[],i,cur=null;
+   for(i=0;i<rows.length;i++)cover[i]=0;
+   for(i=0;i<rows.length;i++)for(var c=0;c<rows[i].cells.length;c++){var rs=rows[i].cells[c].rowSpan||1;for(var q=1;q<rs&&i+q<rows.length;q++)cover[i+q]=1;}
+   for(i=0;i<rows.length;i++){
+    if(!cover[i]||!cur){cur={el:rows[i],last:rows[i],k:'grp',rows:[rows[i]]};out.push(cur);}
+    else{cur.last=rows[i];cur.rows.push(rows[i]);}
+   }
+  }
+  else if(tg==='UL'||tg==='OL'){Array.prototype.slice.call(b.children).forEach(function(li){if(li.tagName==='LI')out.push({el:li,last:li,k:'p'});});}
+  else out.push({el:b,last:b,k:'p'});
  });
  return out;
 }
@@ -110,21 +120,21 @@ function paginate(){
  doc.style.backgroundSize='100% '+P+'px';doc.style.backgroundRepeat='repeat-y';doc.style.boxShadow='none';
  var d0=doc.getBoundingClientRect().top,forced=false;
  var L=leaves();
- function rect(el){var r=el.getBoundingClientRect();return {t:r.top-d0,b:r.bottom-d0,h:r.height};}
+ function rect(el,last){var r=el.getBoundingClientRect(),r2=last?last.getBoundingClientRect():r;return {t:r.top-d0,b:r2.bottom-d0,h:r2.bottom-r.top};}
  function pushBefore(el,k,want){
-  var r=rect(el),sp=mkSpacer(k==='row'?'row':'div',Math.max(0,want-r.t),el);
+  var r=rect(el,null),sp=mkSpacer(k==='grp'?'row':'div',Math.max(0,want-r.t),el);
   el.parentNode.insertBefore(sp,el);
-  var t2=rect(el).t;
+  var t2=rect(el,null).t;
   if(Math.abs(t2-want)>0.5)setH(sp,curH(sp)+(want-t2));
  }
  for(var n=0;n<L.length;n++){
-  var el=L[n].el,k=L[n].k;
-  var r=rect(el);
+  var el=L[n].el,k=L[n].k,lastEl=L[n].last;
+  var r=rect(el,lastEl);
   if(r.h<0.5)continue;
   var page=Math.max(0,Math.floor((r.t+0.5)/P));
   var guard=0;
   while(guard++<60){
-   r=rect(el);
+   r=rect(el,lastEl);
    var start=page*P+PG.mt,limit=page*P+PG.h-PG.mb;
    if(forced){
     forced=false;
@@ -149,6 +159,23 @@ function paginate(){
     }
    }
    if(r.h<=ch&&r.t>start+2){pushBefore(el,k,(page+1)*P+PG.mt);page++;continue;}
+   if(k==='grp'){
+    // juda baland guruh: chegarani kesib o'tgan qatorning ichki yuqori bo'shlig'ini oshiramiz
+    var hit=null,rws=L[n].rows;
+    for(var z=0;z<rws.length;z++){var rr=rect(rws[z],null);if(rr.b>limit+0.5){hit=rws[z];break;}}
+    if(hit){
+     var ht=rect(hit,null).t;
+     if(ht>start+2){
+      var want2=(page+1)*P+PG.mt,delta=want2-ht,cl=hit.cells;
+      for(var y=0;y<cl.length;y++){
+       var td=cl[y];if(!td.hasAttribute('data-pgpad'))td.setAttribute('data-pgpad',td.style.paddingTop||'');
+       var cur0=parseFloat(getComputedStyle(td).paddingTop)||0;
+       td.style.paddingTop=(cur0+delta)+'px';
+      }
+      page++;continue;
+     }
+    }
+   }
    break;
   }
   forced=!!(el.querySelector&&el.querySelector('br[data-pb]'));
