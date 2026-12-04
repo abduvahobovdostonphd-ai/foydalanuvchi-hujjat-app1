@@ -29,11 +29,87 @@ object Legacy {
 
     class Page(var w: Int = 11906, var h: Int = 16838, var l: Int = 1440, var r: Int = 1440, var t: Int = 1440, var b: Int = 1440)
 
-    fun sniff(bytes: ByteArray): String = when {
-        bytes.size >= 2 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte() -> "docx"
-        bytes.size >= 5 && String(bytes, 0, 5, Charsets.ISO_8859_1) == "{\\rtf" -> "rtf"
-        bytes.size >= 8 && (bytes[0].toInt() and 0xFF) == 0xD0 && (bytes[1].toInt() and 0xFF) == 0xCF -> "doc"
-        else -> ""
+    fun sniff(bytes: ByteArray): String {
+        if (bytes.size < 4) return ""
+        val b0 = bytes[0].toInt() and 0xFF
+        val b1 = bytes[1].toInt() and 0xFF
+        if (b0 == 'P'.code && b1 == 'K'.code) return "docx"
+        if (bytes.size >= 8 && b0 == 0xD0 && b1 == 0xCF) return "doc"
+        val head = String(bytes, 0, minOf(bytes.size, 600), Charsets.ISO_8859_1).trimStart('\uFEFF', 'ï', '»', '¿', ' ', '\n', '\r', '\t')
+        val low = head.lowercase()
+        return when {
+            low.startsWith("{\\rtf") -> "rtf"
+            low.startsWith("mime-version") || low.startsWith("<!doctype") || low.startsWith("<html") || low.contains("<html") -> "html"
+            low.startsWith("<?xml") -> "xml"
+            else -> ""
+        }
+    }
+
+    /** HTML / MHT / WordprocessingML (XML) ni oddiy matn hujjatiga aylantiradi. */
+    fun markupToDocx(bytes: ByteArray): ByteArray {
+        var t = String(bytes, Charsets.UTF_8)
+        if (t.contains('\uFFFD')) t = String(bytes, Charset.forName("windows-1252"))
+        val bi = t.indexOf("<body", ignoreCase = true)
+        if (bi >= 0) t = t.substring(bi)
+        t = t.replace(Regex("(?is)<(script|style|head)[^>]*>.*?</\\1>"), "")
+        t = t.replace(Regex("(?i)</(p|div|tr|li|h[1-6]|w:p)>|<br\\s*/?>"), "\n")
+        t = t.replace(Regex("(?i)</(td|th|w:tc)>"), "\t")
+        t = t.replace(Regex("<[^>]+>"), "")
+        t = t.replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&amp;", "&")
+        t = t.replace(Regex("&#(\\d+);")) { m -> m.groupValues[1].toIntOrNull()?.toChar()?.toString() ?: "" }
+        val blocks = t.split('\n').map { it.trim() }.filter { it.isNotEmpty() }.map { line ->
+            BPar(Par(listOf(Seg(Fmt(), StringBuilder(line.replace(Regex("\\s{2,}"), " ")))), "left")) as Blk
+        }
+        return DocxGen.build(blocks, Page())
+    }
+
+    /** Makrosli DOCM/DOTM -> makrosiz DOCX. */
+    fun stripMacros(bytes: ByteArray): ByteArray {
+        val pkg = readPackage(bytes)
+        val m = LinkedHashMap<String, ByteArray>()
+        for ((k, v) in pkg) {
+            if (k.contains("vbaProject") || k.contains("vbaData") || k.endsWith("vbaProject.bin.rels")) continue
+            when {
+                k == "[Content_Types].xml" -> {
+                    var x = String(v, Charsets.UTF_8)
+                    x = x.replace("application/vnd.ms-word.document.macroEnabled.main+xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml")
+                    x = x.replace("application/vnd.ms-word.template.macroEnabledTemplate.main+xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml")
+                    x = x.replace(Regex("<Override[^>]*vba[^>]*/>"), "").replace(Regex("<Default[^>]*vnd.ms-office.vbaProject[^>]*/>"), "")
+                    m[k] = x.toByteArray()
+                }
+                k == "word/_rels/document.xml.rels" -> {
+                    m[k] = String(v, Charsets.UTF_8).replace(Regex("<Relationship [^>]*vbaProject[^>]*/>"), "").toByteArray()
+                }
+                else -> m[k] = v
+            }
+        }
+        return writePackage(m)
+    }
+
+    /** Oxirgi chora: noma'lum tuzilmali .doc dan o'qiladigan matnni terib oladi. */
+    fun scrapeDoc(bytes: ByteArray): ByteArray {
+        val sb = StringBuilder()
+        val cur = StringBuilder()
+        fun flush() { if (cur.length >= 20) { sb.append(cur).append('\r') }; cur.setLength(0) }
+        var i = 0
+        // UTF-16LE
+        while (i + 1 < bytes.size) {
+            val lo = bytes[i].toInt() and 0xFF
+            val hi = bytes[i + 1].toInt() and 0xFF
+            val ch = (hi shl 8) or lo
+            if ((ch in 0x20..0x7E || ch in 0xA0..0x24F || ch in 0x400..0x4FF || ch == 0x2019 || ch == 0x201C || ch == 0x201D) ) { cur.append(ch.toChar()); i += 2 }
+            else if (ch == 0x0D || ch == 0x07) { flush(); i += 2 }
+            else { flush(); i++ }
+        }
+        flush()
+        if (sb.isBlank()) {
+            val w = String(bytes, Charset.forName("windows-1252"))
+            for (ch in w) { if (ch.code in 0x20..0x7E || ch.code >= 0xA0) cur.append(ch) else flush() }
+            flush()
+        }
+        val blocks = sb.toString().split('\r').filter { it.isNotBlank() }.map { BPar(Par(listOf(Seg(Fmt(), StringBuilder(it))), "left")) as Blk }
+        if (blocks.isEmpty()) throw IllegalStateException("Fayldan matn topilmadi.")
+        return DocxGen.build(blocks, Page())
     }
 
     // ------------------------------------------------------------------ RTF
@@ -300,7 +376,7 @@ object Legacy {
             }
         }
 
-        fun sectOff(sec: Int): Int = 512 + sec * ss
+        fun sectOff(sec: Int): Int = (if (ss >= 4096) ss else 512) + sec * ss
 
         fun chain(start: Int): ByteArray {
             val out = java.io.ByteArrayOutputStream()
@@ -336,6 +412,17 @@ object Legacy {
     }
 
     fun docToDocx(bytes: ByteArray): ByteArray {
+        try {
+            return docToDocxStrict(bytes)
+        } catch (e: IllegalStateException) {
+            if ((e.message ?: "").contains("Parol")) throw e
+            return scrapeDoc(bytes)
+        } catch (e: Throwable) {
+            return scrapeDoc(bytes)
+        }
+    }
+
+    private fun docToDocxStrict(bytes: ByteArray): ByteArray {
         val cfb = try { Cfb(bytes) } catch (e: Exception) { throw IllegalStateException("DOC fayli buzilgan.") }
         val wd = cfb.stream("WordDocument") ?: throw IllegalStateException("Bu Word hujjati emas.")
         val w = ByteBuffer.wrap(wd).order(ByteOrder.LITTLE_ENDIAN)

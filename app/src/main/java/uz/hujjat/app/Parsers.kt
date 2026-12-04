@@ -48,18 +48,11 @@ object Parsers {
         val content: Content = when (ext) {
             "pdf" -> Content.Pdf(PdfHolder(ctx, uri))
 
-            "docx", "dotx", "doc", "dot", "rtf" -> {
+            "docx", "dotx", "docm", "dotm", "doc", "dot", "rtf", "wri", "htm_doc" -> {
                 Assets.ctx = ctx.applicationContext
                 val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: throw IllegalStateException("Faylni ochib bo'lmadi.")
-                val kind = Legacy.sniff(bytes).ifEmpty {
-                    when (ext) { "rtf" -> "rtf"; "doc", "dot" -> "doc"; else -> "docx" }
-                }
-                val docx = when (kind) {
-                    "rtf" -> Legacy.rtfToDocx(bytes)
-                    "doc" -> Legacy.docToDocx(bytes)
-                    else -> bytes
-                }
+                val docx = wordPackage(bytes, ext)
                 val pkg = try { readPackage(docx) } catch (e: Exception) {
                     throw IllegalStateException("Hujjat fayli buzilgan yoki formati noto'g'ri.")
                 }
@@ -111,9 +104,41 @@ object Parsers {
                         "Faylni .${ext}x formatida saqlab qayta urinib ko'ring."
                 )
 
-            else -> throw IllegalStateException("\".$ext\" formati hozircha qo'llab-quvvatlanmaydi.")
+            else -> {
+                // kengaytma noma'lum yoki yo'q: fayl ichiga qarab Word ekanini aniqlaymiz
+                val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: throw IllegalStateException("Faylni ochib bo'lmadi.")
+                val kind = Legacy.sniff(bytes)
+                val wordOle = kind == "doc" && String(bytes, Charsets.UTF_16LE).contains("WordDocument")
+                val wordZip = kind == "docx" && try { readPackage(bytes).containsKey("word/document.xml") } catch (e: Exception) { false }
+                if (kind == "rtf" || kind == "html" || wordOle || wordZip) {
+                    Assets.ctx = ctx.applicationContext
+                    val docx = wordPackage(bytes, "docx")
+                    Content.Docx(docx, DocxHtml(readPackage(docx)).render())
+                } else throw IllegalStateException("\".$ext\" formati hozircha qo'llab-quvvatlanmaydi.")
+            }
         }
         return Loaded(name, content, uri)
+    }
+
+    /** Word oilasidagi har qanday faylni (DOC/DOCX/RTF/HTML/XML/DOCM...) DOCX paketiga keltiradi. */
+    fun wordPackage(bytes: ByteArray, ext: String): ByteArray {
+        val kind = Legacy.sniff(bytes).ifEmpty {
+            when (ext) { "rtf" -> "rtf"; "doc", "dot" -> "doc"; else -> "docx" }
+        }
+        return when (kind) {
+            "rtf" -> Legacy.rtfToDocx(bytes)
+            "doc" -> Legacy.docToDocx(bytes)
+            "html", "xml" -> Legacy.markupToDocx(bytes)
+            else -> {
+                val pkg = try { readPackage(bytes) } catch (e: Exception) {
+                    throw IllegalStateException("Fayl buzilgan yoki Word hujjati emas.")
+                }
+                if (pkg.containsKey("word/document.xml")) {
+                    if (ext == "docm" || ext == "dotm" || pkg.keys.any { it.contains("vbaProject") }) Legacy.stripMacros(bytes) else bytes
+                } else throw IllegalStateException("Bu fayl Word hujjati emas (word/document.xml topilmadi).")
+            }
+        }
     }
 
     fun size(ctx: Context, uri: Uri): Long {
