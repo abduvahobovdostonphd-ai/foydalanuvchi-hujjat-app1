@@ -13,6 +13,7 @@ sealed interface Content {
     data class Table(val rows: List<List<String>>) : Content
     data class Slides(val slides: List<String>) : Content
     data class Pdf(val holder: PdfHolder) : Content
+    class Docx(val bytes: ByteArray, val html: String) : Content
 }
 
 /** uri: faylning asl manzili. Yangi (hali saqlanmagan) hujjatda null. */
@@ -48,9 +49,13 @@ object Parsers {
             "pdf" -> Content.Pdf(PdfHolder(ctx, uri))
 
             "docx", "dotx" -> {
-                val files = readZip(ctx, uri) { it == "word/document.xml" }
-                val xml = files["word/document.xml"] ?: throw IllegalStateException("DOCX fayli buzilgan yoki bo'sh.")
-                Content.Text(ooxmlText(xml))
+                Assets.ctx = ctx.applicationContext
+                val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: throw IllegalStateException("Faylni ochib bo'lmadi.")
+                val pkg = try { readPackage(bytes) } catch (e: Exception) {
+                    throw IllegalStateException("DOCX fayli buzilgan.")
+                }
+                Content.Docx(bytes, DocxHtml(pkg).render())
             }
 
             "pptx", "ppsx" -> {

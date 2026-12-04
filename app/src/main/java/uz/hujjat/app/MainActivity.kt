@@ -44,6 +44,7 @@ import java.io.File
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Assets.ctx = applicationContext
         val initial: Uri? = if (intent?.action == Intent.ACTION_VIEW) intent.data else null
         setContent { Root(initial) }
     }
@@ -206,7 +207,11 @@ fun Root(initial: Uri?) {
                                 onOpenRecent = { open(Uri.parse(it)) },
                                 onShare = { u, n -> Share.send(ctx, Uri.parse(u), n) },
                                 onGoFiles = { tab = 1 },
-                                onNewDoc = { opened = Loaded("Yangi hujjat.docx", Content.Text(""), null) },
+                                onNewDoc = {
+                                    Assets.ctx = ctx.applicationContext
+                                    val b = Writers.docx("", false, false, false)
+                                    opened = Loaded("Yangi hujjat.docx", Content.Docx(b, DocxHtml(readPackage(b)).render()), null)
+                                },
                                 onNewSheet = { opened = Loaded("Yangi jadval.xlsx", Content.Table(emptyList()), null) },
                                 onNewSlide = { toast("Slayd muharriri keyingi versiyada qo'shiladi") },
                                 onNewPdf = { tab = 2 }

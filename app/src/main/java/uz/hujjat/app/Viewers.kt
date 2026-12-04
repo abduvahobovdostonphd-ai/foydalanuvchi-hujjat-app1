@@ -66,6 +66,7 @@ fun Viewer(
         is Content.Text -> DocScreen(doc, c, onBack, save)
         is Content.Table -> SheetScreen(doc, c, onBack, save, toast)
         is Content.Slides -> SlidesScreen(doc, c, onBack)
+        is Content.Docx -> WordScreen(doc, c, onBack, save, toast)
         is Content.Pdf -> PdfScreen(doc, c.holder, startPages, onBack, save, toast)
     }
 }
