@@ -154,7 +154,7 @@ private val PALETTE = listOf(
 )
 
 @Composable
-fun ColorDialog(title: String, onPick: (String) -> Unit, onDismiss: () -> Unit, onNone: (() -> Unit)? = null) {
+fun ColorDialog(title: String, onPick: (String) -> Unit, onNone: (() -> Unit)? = null, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },

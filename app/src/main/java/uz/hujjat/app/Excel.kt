@@ -292,8 +292,8 @@ fun ExcelScreen(doc: Loaded, c: Content.Xlsx, onBack: () -> Unit, save: SaveFn, 
     }
 
     when (dlg) {
-        "color" -> ColorDialog("Matn rangi", { x("color", it); dlg = "" }, { dlg = "" })
-        "fill" -> ColorDialog("To'ldirish rangi", { x("fill", it); dlg = "" }, { dlg = "" }, onNone = { x("fill", ""); dlg = "" })
+        "color" -> ColorDialog("Matn rangi", { x("color", it); dlg = "" }) { dlg = "" }
+        "fill" -> ColorDialog("To'ldirish rangi", { x("fill", it); dlg = "" }, onNone = { x("fill", ""); dlg = "" }) { dlg = "" }
         "goto" -> {
             var a by remember { mutableStateOf("") }
             AlertDialog(
