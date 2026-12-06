@@ -206,7 +206,7 @@ function paginateWith(slack){
  return pagesN;
 }
 window.paginate=paginate;
-window.addEventListener('load',function(){paginate();});
+window.addEventListener('load',function(){paginate();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){paginate();});});
 setTimeout(paginate,300);
 
 window.setEdit=function(v){editing=!!v;doc.contentEditable=v?'true':'false';if(v)doc.focus();post('edit',v?'1':'0');};

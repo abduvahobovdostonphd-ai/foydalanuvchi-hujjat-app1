@@ -5,7 +5,10 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -70,6 +73,18 @@ fun HtmlView(html: String, bridge: JsBridge, modifier: Modifier, overview: Boole
                 settings.allowContentAccess = false
                 if (Build.VERSION.SDK_INT >= 29) isForceDarkAllowed = false
                 setBackgroundColor(0xFFD6D9DE.toInt())
+                webViewClient = object : WebViewClient() {
+                    override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                        val u = request?.url ?: return null
+                        if (u.host == "doc.local" && (u.path ?: "").startsWith("/fonts/")) {
+                            return try {
+                                val st = ctx.assets.open("fonts/" + u.lastPathSegment)
+                                WebResourceResponse("font/ttf", null, 200, "OK", mapOf("Access-Control-Allow-Origin" to "*", "Cache-Control" to "max-age=86400"), st)
+                            } catch (e: Exception) { null }
+                        }
+                        return null
+                    }
+                }
                 addJavascriptInterface(bridge, "Android")
                 loadDataWithBaseURL("https://doc.local/", html, "text/html", "utf-8", null)
                 onWeb(this)

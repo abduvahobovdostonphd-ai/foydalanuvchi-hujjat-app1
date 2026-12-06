@@ -1,3 +1,39 @@
+@font-face{font-family:'Calibri';font-weight:400;font-style:normal;src:url(/fonts/Carlito-Regular.ttf) format('truetype');}
+@font-face{font-family:'Calibri';font-weight:700;font-style:normal;src:url(/fonts/Carlito-Bold.ttf) format('truetype');}
+@font-face{font-family:'Calibri';font-weight:400;font-style:italic;src:url(/fonts/Carlito-Italic.ttf) format('truetype');}
+@font-face{font-family:'Calibri';font-weight:700;font-style:italic;src:url(/fonts/Carlito-BoldItalic.ttf) format('truetype');}
+@font-face{font-family:'Carlito';font-weight:400;font-style:normal;src:url(/fonts/Carlito-Regular.ttf) format('truetype');}
+@font-face{font-family:'Carlito';font-weight:700;font-style:normal;src:url(/fonts/Carlito-Bold.ttf) format('truetype');}
+@font-face{font-family:'Carlito';font-weight:400;font-style:italic;src:url(/fonts/Carlito-Italic.ttf) format('truetype');}
+@font-face{font-family:'Carlito';font-weight:700;font-style:italic;src:url(/fonts/Carlito-BoldItalic.ttf) format('truetype');}
+@font-face{font-family:'Cambria';font-weight:400;font-style:normal;src:url(/fonts/Caladea-Regular.ttf) format('truetype');}
+@font-face{font-family:'Cambria';font-weight:700;font-style:normal;src:url(/fonts/Caladea-Bold.ttf) format('truetype');}
+@font-face{font-family:'Cambria';font-weight:400;font-style:italic;src:url(/fonts/Caladea-Italic.ttf) format('truetype');}
+@font-face{font-family:'Cambria';font-weight:700;font-style:italic;src:url(/fonts/Caladea-BoldItalic.ttf) format('truetype');}
+@font-face{font-family:'Caladea';font-weight:400;font-style:normal;src:url(/fonts/Caladea-Regular.ttf) format('truetype');}
+@font-face{font-family:'Caladea';font-weight:700;font-style:normal;src:url(/fonts/Caladea-Bold.ttf) format('truetype');}
+@font-face{font-family:'Caladea';font-weight:400;font-style:italic;src:url(/fonts/Caladea-Italic.ttf) format('truetype');}
+@font-face{font-family:'Caladea';font-weight:700;font-style:italic;src:url(/fonts/Caladea-BoldItalic.ttf) format('truetype');}
+@font-face{font-family:'Times New Roman';font-weight:400;font-style:normal;src:url(/fonts/LiberationSerif-Regular.ttf) format('truetype');}
+@font-face{font-family:'Times New Roman';font-weight:700;font-style:normal;src:url(/fonts/LiberationSerif-Bold.ttf) format('truetype');}
+@font-face{font-family:'Times New Roman';font-weight:400;font-style:italic;src:url(/fonts/LiberationSerif-Italic.ttf) format('truetype');}
+@font-face{font-family:'Times New Roman';font-weight:700;font-style:italic;src:url(/fonts/LiberationSerif-BoldItalic.ttf) format('truetype');}
+@font-face{font-family:'Liberation Serif';font-weight:400;font-style:normal;src:url(/fonts/LiberationSerif-Regular.ttf) format('truetype');}
+@font-face{font-family:'Liberation Serif';font-weight:700;font-style:normal;src:url(/fonts/LiberationSerif-Bold.ttf) format('truetype');}
+@font-face{font-family:'Liberation Serif';font-weight:400;font-style:italic;src:url(/fonts/LiberationSerif-Italic.ttf) format('truetype');}
+@font-face{font-family:'Liberation Serif';font-weight:700;font-style:italic;src:url(/fonts/LiberationSerif-BoldItalic.ttf) format('truetype');}
+@font-face{font-family:'Arial';font-weight:400;font-style:normal;src:url(/fonts/LiberationSans-Regular.ttf) format('truetype');}
+@font-face{font-family:'Arial';font-weight:700;font-style:normal;src:url(/fonts/LiberationSans-Bold.ttf) format('truetype');}
+@font-face{font-family:'Arial';font-weight:400;font-style:italic;src:url(/fonts/LiberationSans-Italic.ttf) format('truetype');}
+@font-face{font-family:'Arial';font-weight:700;font-style:italic;src:url(/fonts/LiberationSans-BoldItalic.ttf) format('truetype');}
+@font-face{font-family:'Liberation Sans';font-weight:400;font-style:normal;src:url(/fonts/LiberationSans-Regular.ttf) format('truetype');}
+@font-face{font-family:'Liberation Sans';font-weight:700;font-style:normal;src:url(/fonts/LiberationSans-Bold.ttf) format('truetype');}
+@font-face{font-family:'Liberation Sans';font-weight:400;font-style:italic;src:url(/fonts/LiberationSans-Italic.ttf) format('truetype');}
+@font-face{font-family:'Liberation Sans';font-weight:700;font-style:italic;src:url(/fonts/LiberationSans-BoldItalic.ttf) format('truetype');}
+@font-face{font-family:'Courier New';font-weight:400;font-style:normal;src:url(/fonts/LiberationMono-Regular.ttf) format('truetype');}
+@font-face{font-family:'Courier New';font-weight:700;font-style:normal;src:url(/fonts/LiberationMono-Bold.ttf) format('truetype');}
+@font-face{font-family:'Liberation Mono';font-weight:400;font-style:normal;src:url(/fonts/LiberationMono-Regular.ttf) format('truetype');}
+@font-face{font-family:'Liberation Mono';font-weight:700;font-style:normal;src:url(/fonts/LiberationMono-Bold.ttf) format('truetype');}
 html,body{margin:0;padding:0;background:#ffffff;color:#000;color-scheme:light;-webkit-text-size-adjust:none;font-family:Carlito,Calibri,Roboto,Arial,sans-serif;}
 #wrap{display:inline-block;min-width:100%;}
 table#g{border-collapse:collapse;table-layout:fixed;background:#fff;}

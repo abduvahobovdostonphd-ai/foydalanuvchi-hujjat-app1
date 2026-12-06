@@ -39,10 +39,12 @@ class DocxHtml(private val pkg: Map<String, ByteArray>) {
         var numId: String? = null
         var ilvl: Int? = null
         var keepNext = false
+        var bdr: HashMap<String, String>? = null
         fun copy(): PP = PP().also {
             it.jc = jc; it.left = left; it.right = right; it.first = first; it.hanging = hanging
             it.before = before; it.after = after; it.line = line; it.lineRule = lineRule
             it.shd = shd; it.numId = numId; it.ilvl = ilvl; it.keepNext = keepNext
+            it.bdr = bdr?.let { m -> HashMap(m) }
         }
     }
 
@@ -238,6 +240,24 @@ class DocxHtml(private val pkg: Map<String, ByteArray>) {
                     wAttr(k.kid("ilvl"), "val")?.toIntOrNull()?.let { p.ilvl = it }
                 }
                 "keepNext" -> p.keepNext = on(k)
+                "pBdr" -> {
+                    val m = p.bdr ?: HashMap<String, String>().also { p.bdr = it }
+                    for (b in k.elements()) {
+                        val side = b.localName
+                        if (side != "top" && side != "bottom" && side != "left" && side != "right" && side != "start" && side != "end") continue
+                        val key = when (side) { "start" -> "left"; "end" -> "right"; else -> side }
+                        val v = wAttr(b, "val") ?: continue
+                        if (v == "nil" || v == "none") { m[key] = "none"; continue }
+                        val sz = wAttr(b, "sz")?.toIntOrNull() ?: 4
+                        var px = sz / 8.0 * 4.0 / 3.0
+                        if (px < 1.0) px = 1.0
+                        val style = when (v) { "double" -> "double"; "dotted" -> "dotted"; "dashed", "dashSmallGap", "dashDotStroked" -> "dashed"; else -> "solid" }
+                        if (style == "double" && px < 3.0) px = 3.0
+                        val col = wAttr(b, "color")?.let { if (it == "auto") "#000000" else "#$it" } ?: "#000000"
+                        val sp = wAttr(b, "space")?.toIntOrNull() ?: 0
+                        m[key] = "${fmtNum(px)}px $style $col|$sp"
+                    }
+                }
             }
         }
     }
@@ -354,11 +374,19 @@ class DocxHtml(private val pkg: Map<String, ByteArray>) {
             "both", "distribute" -> css.append("text-align:justify;")
         }
         val numbered = pp.numId != null && pp.numId != "0"
-        pp.left?.let { css.append("padding-left:").append(fmtNum(it / 15.0)).append("px;") }
-        pp.right?.let { css.append("padding-right:").append(fmtNum(it / 15.0)).append("px;") }
+        val bd = pp.bdr?.filterValues { it != "none" }
+        val hasLR = bd != null && (bd.containsKey("left") || bd.containsKey("right"))
+        val indName = if (hasLR) "margin" else "padding"
+        pp.left?.let { css.append(indName).append("-left:").append(fmtNum(it / 15.0)).append("px;") }
+        pp.right?.let { css.append(indName).append("-right:").append(fmtNum(it / 15.0)).append("px;") }
         if (pp.hanging != null) css.append("text-indent:-").append(fmtNum(pp.hanging!! / 15.0)).append("px;")
         else if (pp.first != null) css.append("text-indent:").append(fmtNum(pp.first!! / 15.0)).append("px;")
-        css.append("margin:").append(fmtNum((pp.before ?: 0) / 20.0)).append("pt 0 ").append(fmtNum((pp.after ?: 0) / 20.0)).append("pt 0;")
+        css.append("margin-top:").append(fmtNum((pp.before ?: 0) / 20.0)).append("pt;margin-bottom:").append(fmtNum((pp.after ?: 0) / 20.0)).append("pt;")
+        if (!hasLR) css.append("margin-left:0;margin-right:0;")
+        bd?.forEach { (side, v) ->
+            val parts = v.split('|')
+            css.append("border-").append(side).append(':').append(parts[0]).append(";padding-").append(side).append(':').append(parts.getOrElse(1) { "0" }).append("pt;")
+        }
         val line = pp.line
         if (line != null) {
             if (pp.lineRule == "exact" || pp.lineRule == "atLeast") css.append("line-height:").append(fmtNum(line / 20.0)).append("pt;")
