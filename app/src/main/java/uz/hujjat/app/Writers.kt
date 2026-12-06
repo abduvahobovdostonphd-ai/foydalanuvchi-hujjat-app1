@@ -140,14 +140,23 @@ object XlsxIo {
         Assets.text("excel.js") // mavjudligini tekshiradi
         val pkg = readPackage(bytes)
         val parts = org.json.JSONObject()
+        val media = org.json.JSONObject()
         for ((k, v) in pkg) {
             val want = k == "xl/workbook.xml" || k == "xl/_rels/workbook.xml.rels" || k == "xl/styles.xml" ||
                 k == "xl/sharedStrings.xml" || k == "xl/theme/theme1.xml" ||
-                (k.startsWith("xl/worksheets/") && k.endsWith(".xml") && !k.contains("/_rels/"))
+                (k.startsWith("xl/worksheets/") && (k.endsWith(".xml") || k.endsWith(".xml.rels")) ) ||
+                (k.startsWith("xl/drawings/") && (k.endsWith(".xml") || k.endsWith(".xml.rels"))) ||
+                (k.startsWith("xl/charts/chart") && k.endsWith(".xml"))
             if (want) parts.put(k, String(v, Charsets.UTF_8))
+            else if (k.startsWith("xl/media/") && v.size < 6_000_000) {
+                val mt = when (k.substringAfterLast('.', "").lowercase()) {
+                    "png" -> "image/png"; "jpg", "jpeg" -> "image/jpeg"; "gif" -> "image/gif"; "svg" -> "image/svg+xml"; else -> null
+                }
+                if (mt != null) media.put(k, "data:$mt;base64," + android.util.Base64.encodeToString(v, android.util.Base64.NO_WRAP))
+            }
         }
         if (!parts.has("xl/workbook.xml")) throw IllegalStateException("XLSX fayli buzilgan: workbook.xml topilmadi.")
-        val data = org.json.JSONObject().put("parts", parts).toString()
+        val data = org.json.JSONObject().put("parts", parts).put("media", media).toString()
         return "<!DOCTYPE html><html><head><meta charset=\"utf-8\">" +
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, minimum-scale=0.25, maximum-scale=8, user-scalable=yes\">" +
             "<meta name=\"color-scheme\" content=\"light\"><style>" + Assets.text("excel.css") + "</style><style id=\"xs\"></style></head>" +
