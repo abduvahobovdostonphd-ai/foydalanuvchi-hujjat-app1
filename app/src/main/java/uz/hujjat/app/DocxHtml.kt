@@ -611,6 +611,12 @@ class DocxHtml(private val pkg: Map<String, ByteArray>) {
         }
     }
 
+    /** Word o'zi hisoblagan sahifalar soni (docProps/app.xml); noma'lum bo'lsa 0. */
+    private fun origPages(): Int = try {
+        val t = String(pkg["docProps/app.xml"] ?: return 0, Charsets.UTF_8)
+        Regex("<Pages>\\s*(\\d+)\\s*</Pages>").find(t)?.groupValues?.get(1)?.toInt() ?: 0
+    } catch (e: Exception) { 0 }
+
     fun render(): String {
         loadTheme()
         loadStyles()
@@ -633,7 +639,7 @@ class DocxHtml(private val pkg: Map<String, ByteArray>) {
         sbOut.append("<div id=\"doc\" contenteditable=\"false\" spellcheck=\"false\" style=\"width:")
             .append(contentW).append("px;min-height:").append(pageH - mT - mB)
             .append("px;padding:").append(mT).append("px ").append(mR).append("px ").append(mB).append("px ").append(mL).append("px;\">")
-        sbOut.append(bodyHtml).append("</div><script>window.PG={h:").append(pageH).append(",mt:").append(mT).append(",mb:").append(mB).append("};window.NUM=").append(numJson()).append(";")
+        sbOut.append(bodyHtml).append("</div><script>window.PG={h:").append(pageH).append(",mt:").append(mT).append(",mb:").append(mB).append(",pages:").append(origPages()).append("};window.NUM=").append(numJson()).append(";")
             .append(Assets.text("word.js")).append("</script></body></html>")
         return sbOut.toString()
     }
