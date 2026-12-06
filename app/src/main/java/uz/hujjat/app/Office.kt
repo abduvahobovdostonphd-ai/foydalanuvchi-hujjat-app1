@@ -55,7 +55,7 @@ class JsBridge(private val onMsg: (String, String) -> Unit) {
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun HtmlView(html: String, bridge: JsBridge, modifier: Modifier, onWeb: (WebView) -> Unit) {
+fun HtmlView(html: String, bridge: JsBridge, modifier: Modifier, overview: Boolean = true, onWeb: (WebView) -> Unit) {
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
@@ -65,7 +65,7 @@ fun HtmlView(html: String, bridge: JsBridge, modifier: Modifier, onWeb: (WebView
                 settings.displayZoomControls = false
                 settings.setSupportZoom(true)
                 settings.useWideViewPort = true
-                settings.loadWithOverviewMode = true
+                settings.loadWithOverviewMode = overview
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
                 if (Build.VERSION.SDK_INT >= 29) isForceDarkAllowed = false
@@ -154,7 +154,7 @@ private val PALETTE = listOf(
 )
 
 @Composable
-fun ColorDialog(title: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+fun ColorDialog(title: String, onPick: (String) -> Unit, onDismiss: () -> Unit, onNone: (() -> Unit)? = null) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -174,6 +174,7 @@ fun ColorDialog(title: String, onPick: (String) -> Unit, onDismiss: () -> Unit) 
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Bekor qilish") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Bekor qilish") } },
+        dismissButton = { if (onNone != null) TextButton(onClick = onNone) { Text("Rangsiz") } }
     )
 }

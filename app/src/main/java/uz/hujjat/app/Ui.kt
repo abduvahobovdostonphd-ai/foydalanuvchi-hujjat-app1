@@ -130,7 +130,7 @@ fun Badge(name: String) {
     val ext = name.substringAfterLast('.', "").lowercase()
     val c = when (ext) {
         "doc", "docx", "dotx", "odt", "ott" -> Color(0xFF2B6CB0)
-        "xls", "xlsx", "ods", "csv", "tsv" -> Color(0xFF2F855A)
+        "xls", "xlsx", "xlsm", "xltx", "ods", "csv", "tsv" -> Color(0xFF2F855A)
         "ppt", "pptx", "ppsx", "odp" -> Color(0xFFC05621)
         "pdf" -> Color(0xFFC53030)
         else -> Color(0xFF6B7A83)

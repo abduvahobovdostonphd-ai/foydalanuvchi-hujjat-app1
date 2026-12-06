@@ -95,3 +95,99 @@ object Writers {
         )
     }
 }
+
+/** Bo'sh XLSX (yangi jadval) uchun minimal, lekin to'liq paket. */
+object BlankXlsx {
+    private const val X = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+    private const val NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    fun bytes(): ByteArray {
+        val types = X + "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">" +
+            "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>" +
+            "<Default Extension=\"xml\" ContentType=\"application/xml\"/>" +
+            "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>" +
+            "<Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>" +
+            "<Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/></Types>"
+        val rels = X + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+            "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>"
+        val wb = X + "<workbook xmlns=\"$NS\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">" +
+            "<sheets><sheet name=\"Sheet1\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>"
+        val wbRels = X + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+            "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/>" +
+            "<Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/></Relationships>"
+        val sheet = X + "<worksheet xmlns=\"$NS\"><dimension ref=\"A1\"/><sheetViews><sheetView workbookViewId=\"0\"/></sheetViews>" +
+            "<sheetFormatPr defaultRowHeight=\"15\"/><sheetData/></worksheet>"
+        val styles = X + "<styleSheet xmlns=\"$NS\">" +
+            "<fonts count=\"1\"><font><sz val=\"11\"/><color theme=\"1\"/><name val=\"Calibri\"/><family val=\"2\"/></font></fonts>" +
+            "<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills>" +
+            "<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>" +
+            "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>" +
+            "<cellXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/></cellXfs>" +
+            "<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles></styleSheet>"
+        return writePackage(linkedMapOf(
+            "[Content_Types].xml" to types.toByteArray(),
+            "_rels/.rels" to rels.toByteArray(),
+            "xl/workbook.xml" to wb.toByteArray(),
+            "xl/_rels/workbook.xml.rels" to wbRels.toByteArray(),
+            "xl/worksheets/sheet1.xml" to sheet.toByteArray(),
+            "xl/styles.xml" to styles.toByteArray()
+        ))
+    }
+}
+
+/** XLSX paketini WebView uchun JSON'ga o'giradi va saqlashda yangilangan qismlarni joyiga qo'yadi. */
+object XlsxIo {
+    fun html(bytes: ByteArray): String {
+        Assets.text("excel.js") // mavjudligini tekshiradi
+        val pkg = readPackage(bytes)
+        val parts = org.json.JSONObject()
+        for ((k, v) in pkg) {
+            val want = k == "xl/workbook.xml" || k == "xl/_rels/workbook.xml.rels" || k == "xl/styles.xml" ||
+                k == "xl/sharedStrings.xml" || k == "xl/theme/theme1.xml" ||
+                (k.startsWith("xl/worksheets/") && k.endsWith(".xml") && !k.contains("/_rels/"))
+            if (want) parts.put(k, String(v, Charsets.UTF_8))
+        }
+        if (!parts.has("xl/workbook.xml")) throw IllegalStateException("XLSX fayli buzilgan: workbook.xml topilmadi.")
+        val data = org.json.JSONObject().put("parts", parts).toString()
+        return "<!DOCTYPE html><html><head><meta charset=\"utf-8\">" +
+            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, minimum-scale=0.25, maximum-scale=8, user-scalable=yes\">" +
+            "<meta name=\"color-scheme\" content=\"light\"><style>" + Assets.text("excel.css") + "</style><style id=\"xs\"></style></head>" +
+            "<body><div id=\"wrap\"></div><script>window.XDATA=" + data + ";</script><script>" + Assets.text("excel.js") + "</script></body></html>"
+    }
+
+    fun apply(orig: ByteArray, changes: String): ByteArray {
+        val o = org.json.JSONObject(changes)
+        val parts = o.getJSONObject("parts")
+        val pkg = readPackage(orig)
+        val out = LinkedHashMap<String, ByteArray>()
+        val macro = pkg.keys.any { it.contains("vbaProject") }
+        for ((k, v) in pkg) {
+            if (k == "xl/calcChain.xml" || k.contains("vbaProject")) continue
+            when (k) {
+                "[Content_Types].xml" -> {
+                    var x = String(v, Charsets.UTF_8)
+                    x = x.replace(Regex("<Override[^>]*calcChain[^>]*/>"), "")
+                    x = x.replace(Regex("<Override[^>]*vbaProject[^>]*/>"), "")
+                    x = x.replace(Regex("<Default[^>]*vbaProject[^>]*/>"), "")
+                    val main = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"
+                    x = x.replace("application/vnd.ms-excel.sheet.macroEnabled.main+xml", main)
+                    x = x.replace("application/vnd.openxmlformats-officedocument.spreadsheetml.template.main+xml", main)
+                    x = x.replace("application/vnd.ms-excel.template.macroEnabled.main+xml", main)
+                    out[k] = x.toByteArray()
+                }
+                "xl/_rels/workbook.xml.rels" -> {
+                    var x = String(v, Charsets.UTF_8)
+                    x = x.replace(Regex("<Relationship [^>]*calcChain[^>]*/>"), "")
+                    if (macro) x = x.replace(Regex("<Relationship [^>]*vbaProject[^>]*/>"), "")
+                    out[k] = x.toByteArray()
+                }
+                else -> out[k] = v
+            }
+        }
+        val it = parts.keys()
+        while (it.hasNext()) {
+            val name = it.next()
+            out[name] = parts.getString(name).toByteArray(Charsets.UTF_8)
+        }
+        return writePackage(out)
+    }
+}

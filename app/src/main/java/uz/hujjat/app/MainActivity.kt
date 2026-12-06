@@ -212,7 +212,11 @@ fun Root(initial: Uri?) {
                                     val b = Writers.docx("", false, false, false)
                                     opened = Loaded("Yangi hujjat.docx", Content.Docx(b, DocxHtml(readPackage(b)).render()), null)
                                 },
-                                onNewSheet = { opened = Loaded("Yangi jadval.xlsx", Content.Table(emptyList()), null) },
+                                onNewSheet = {
+                                    Assets.ctx = ctx.applicationContext
+                                    val b = BlankXlsx.bytes()
+                                    opened = Loaded("Yangi jadval.xlsx", Content.Xlsx(b, XlsxIo.html(b)), null)
+                                },
                                 onNewSlide = { toast("Slayd muharriri keyingi versiyada qo'shiladi") },
                                 onNewPdf = { tab = 2 }
                             )

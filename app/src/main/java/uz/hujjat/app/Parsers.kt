@@ -14,6 +14,7 @@ sealed interface Content {
     data class Slides(val slides: List<String>) : Content
     data class Pdf(val holder: PdfHolder) : Content
     class Docx(val bytes: ByteArray, val html: String) : Content
+    class Xlsx(val bytes: ByteArray, val html: String) : Content
 }
 
 /** uri: faylning asl manzili. Yangi (hali saqlanmagan) hujjatda null. */
@@ -69,14 +70,13 @@ object Parsers {
                 Content.Slides(slides)
             }
 
-            "xlsx" -> {
-                val files = readZip(ctx, uri) {
-                    it == "xl/sharedStrings.xml" || it == "xl/worksheets/sheet1.xml"
-                }
-                val sheet = files["xl/worksheets/sheet1.xml"]
-                    ?: throw IllegalStateException("Birinchi varaq topilmadi.")
-                val shared = files["xl/sharedStrings.xml"]?.let { sharedStrings(it) } ?: emptyList()
-                Content.Table(sheetRows(sheet, shared))
+            "xlsx", "xlsm", "xltx", "xltm" -> {
+                Assets.ctx = ctx.applicationContext
+                val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: throw IllegalStateException("Faylni ochib bo'lmadi.")
+                if (!(bytes.size > 2 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()))
+                    throw IllegalStateException("XLSX fayli buzilgan yoki formati noto'g'ri.")
+                Content.Xlsx(bytes, XlsxIo.html(bytes))
             }
 
             "odt", "ott", "odp", "ods" -> {
