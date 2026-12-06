@@ -98,7 +98,29 @@ object Parsers {
             "txt", "md", "json", "xml", "log", "html", "htm", "ini", "yaml", "yml" ->
                 Content.Text(readPlain(ctx, uri))
 
-            "xls", "ppt" ->
+            "xls", "xlt" -> {
+                Assets.ctx = ctx.applicationContext
+                val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: throw IllegalStateException("Faylni ochib bo'lmadi.")
+                val ole = bytes.size > 8 && bytes[0] == 0xD0.toByte() && bytes[1] == 0xCF.toByte()
+                val zip = bytes.size > 2 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()
+                when {
+                    ole -> Content.Xlsx(bytes, XlsxIo.htmlXls(bytes))
+                    zip -> Content.Xlsx(bytes, XlsxIo.html(bytes))
+                    else -> {
+                        // aslida matn/HTML/CSV bo'lgan ".xls" fayllar
+                        val txt = String(bytes, Charsets.UTF_8)
+                        if (txt.trimStart().startsWith("<")) Content.Text(txt)
+                        else {
+                            val lines = txt.lineSequence().take(MAX_ROWS).toList()
+                            val sep = if (lines.firstOrNull()?.contains('\t') == true) '\t' else if (lines.firstOrNull()?.contains(';') == true) ';' else ','
+                            Content.Table(lines.map { l -> l.split(sep).map { it.trim().trim('"') } })
+                        }
+                    }
+                }
+            }
+
+            "ppt" ->
                 throw IllegalStateException(
                     "Eski .$ext formati hozircha qo'llab-quvvatlanmaydi. " +
                         "Faylni .${ext}x formatida saqlab qayta urinib ko'ring."

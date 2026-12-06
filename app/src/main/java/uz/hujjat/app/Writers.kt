@@ -163,9 +163,26 @@ object XlsxIo {
             "<body><div id=\"wrap\"></div><script>window.XDATA=" + data + ";</script><script>" + Assets.text("excel.js") + "</script></body></html>"
     }
 
+    /** Eski .xls (BIFF8): JS tomonda xlsx qismlariga aylantiriladi. */
+    fun htmlXls(bytes: ByteArray): String {
+        Assets.text("xls.js")
+        val b64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+        return "<!DOCTYPE html><html><head><meta charset=\"utf-8\">" +
+            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, minimum-scale=0.25, maximum-scale=8, user-scalable=yes\">" +
+            "<meta name=\"color-scheme\" content=\"light\"><style>" + Assets.text("excel.css") + "</style><style id=\"xs\"></style></head>" +
+            "<body><div id=\"wrap\"></div><script>window.XLSB64=\"" + b64 + "\";</script><script>" + Assets.text("xls.js") +
+            "</script><script>" + Assets.text("excel.js") + "</script></body></html>"
+    }
+
     fun apply(orig: ByteArray, changes: String): ByteArray {
         val o = org.json.JSONObject(changes)
         val parts = o.getJSONObject("parts")
+        if (o.optBoolean("full", false)) {
+            val out = LinkedHashMap<String, ByteArray>()
+            val ks = parts.keys()
+            while (ks.hasNext()) { val n = ks.next(); out[n] = parts.getString(n).toByteArray(Charsets.UTF_8) }
+            return writePackage(out)
+        }
         val pkg = readPackage(orig)
         val out = LinkedHashMap<String, ByteArray>()
         val macro = pkg.keys.any { it.contains("vbaProject") }

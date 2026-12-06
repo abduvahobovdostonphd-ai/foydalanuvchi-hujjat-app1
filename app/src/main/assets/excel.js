@@ -1993,10 +1993,11 @@ window.buildParts=function(){
   var wb2=wb.cloneNode(true);if(slog.length)logPatch(wb2,'',true);
   parts['xl/workbook.xml']=ser(wb2);
  }
+ if(D.xls){var all=Object.assign({},D.parts,parts);return JSON.stringify({parts:all,changed:true,full:true});}
  return JSON.stringify({parts:parts,changed:any});
 };
 window.__x.load=function(){
- try{loadStyles();loadBook();if(!sheets.length){post('toast','Varaqlar topilmadi');return;}
+ try{if(D.err){post('error',D.err);return;}loadStyles();loadBook();if(!sheets.length){post('toast','Varaqlar topilmadi');return;}
   var vis=0;for(var i=0;i<sheets.length;i++)if(sheets[i].state==='visible'){vis=i;break;}
   cur=vis;render();postSheets();post('ready','1');}
  catch(e){post('error',String(e&&e.message||e));}
