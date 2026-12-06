@@ -14,7 +14,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -84,6 +87,7 @@ fun ExcelScreen(doc: Loaded, c: Content.Xlsx, onBack: () -> Unit, save: SaveFn, 
     var dlg by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var range by remember { mutableStateOf(false) }
+    var filterJson by remember { mutableStateOf(JSONObject()) }
     val focus = remember { FocusRequester() }
 
     val bridge = remember {
@@ -154,7 +158,7 @@ fun ExcelScreen(doc: Loaded, c: Content.Xlsx, onBack: () -> Unit, save: SaveFn, 
             }
         }
 
-        Ribbon(listOf("Bosh", "Formulalar", "Ko'rish"), tab, { tab = it }) {
+        Ribbon(listOf("Bosh", "Formulalar", "Jadval", "Ko'rish"), tab, { tab = it }) {
             when (tab) {
                 0 -> {
                     RBtn("↶") { web?.js("undo()") }
@@ -215,6 +219,35 @@ fun ExcelScreen(doc: Loaded, c: Content.Xlsx, onBack: () -> Unit, save: SaveFn, 
                         try { focus.requestFocus() } catch (_: Exception) {}
                     }
                     RBtn("Formula satriga →") { try { focus.requestFocus() } catch (_: Exception) {} }
+                }
+                2 -> {
+                    RBtn("＋ Qator") { web?.js("insDel('r','ins')") }
+                    RBtn("－ Qator") { web?.js("insDel('r','del')") }
+                    RBtn("＋ Ustun") { web?.js("insDel('c','ins')") }
+                    RBtn("－ Ustun") { web?.js("insDel('c','del')") }
+                    RSep()
+                    RBtn("↕ Qator balandligi") { dlg = "rsize" }
+                    RBtn("↔ Ustun eni") { dlg = "csize" }
+                    RBtn("Avto-en") { web?.js("autoFit()") }
+                    RMenu("Yashirish", listOf("Qatorni yashirish", "Ustunni yashirish", "Hammasini ko'rsatish")) {
+                        when (it) {
+                            "Qatorni yashirish" -> web?.js("hideSel('r',true)")
+                            "Ustunni yashirish" -> web?.js("hideSel('c',true)")
+                            else -> web?.js("showAll()")
+                        }
+                    }
+                    RSep()
+                    RBtn("A→Z") { web?.js("sortSel(true)") }
+                    RBtn("Z→A") { web?.js("sortSel(false)") }
+                    RBtn("⏷ Filtr") { web?.js("toggleFilterBtn()") }
+                    RBtn("Ustun bo'yicha filtr") {
+                        web?.evaluateJavascript("filterInfo()") { r ->
+                            try {
+                                val o = JSONObject(JSONTokener(r).nextValue() as String)
+                                if (o.has("err")) toast(o.getString("err")) else { filterJson = o; dlg = "filter" }
+                            } catch (_: Exception) { toast("Avval filtrni yoqing") }
+                        }
+                    }
                 }
                 else -> {
                     RBtn("🔍 Qidirish") { dlg = "find" }
@@ -294,6 +327,54 @@ fun ExcelScreen(doc: Loaded, c: Content.Xlsx, onBack: () -> Unit, save: SaveFn, 
     when (dlg) {
         "color" -> ColorDialog("Matn rangi", { x("color", it); dlg = "" }) { dlg = "" }
         "fill" -> ColorDialog("To'ldirish rangi", { x("fill", it); dlg = "" }, onNone = { x("fill", ""); dlg = "" }) { dlg = "" }
+        "rsize", "csize" -> {
+            val isRow = dlg == "rsize"
+            var a by remember { mutableStateOf(if (isRow) "20" else "12") }
+            AlertDialog(
+                onDismissRequest = { dlg = "" },
+                title = { Text(if (isRow) "Qator balandligi (pt)" else "Ustun eni (belgi)") },
+                text = { OutlinedTextField(a, { a = it.filter { ch -> ch.isDigit() || ch == '.' } }, singleLine = true) },
+                confirmButton = { Button(onClick = { web?.js("setSize('${if (isRow) "r" else "c"}',${qs(a)})"); dlg = "" }) { Text("Qo'llash") } },
+                dismissButton = { TextButton(onClick = { dlg = "" }) { Text("Bekor") } }
+            )
+        }
+        "filter" -> {
+            val arr = filterJson.optJSONArray("vals")
+            val items = remember(filterJson) { (0 until (arr?.length() ?: 0)).map { i -> val v = arr!!.getJSONObject(i); Triple(v.getString("t"), v.getInt("n"), v.getBoolean("on")) } }
+            val on = remember(filterJson) { mutableStateOf(items.filter { it.third }.map { it.first }.toSet()) }
+            var q by remember { mutableStateOf("") }
+            AlertDialog(
+                onDismissRequest = { dlg = "" },
+                title = { Text("Filtr: ${filterJson.optString("name")} ustuni") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        OutlinedTextField(q, { q = it }, singleLine = true, label = { Text("Qidirish") })
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            TextButton(onClick = { on.value = items.map { it.first }.toSet() }) { Text("Hammasi") }
+                            TextButton(onClick = { on.value = emptySet() }) { Text("Hech biri") }
+                        }
+                        Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
+                            items.filter { it.first.contains(q, ignoreCase = true) }.forEach { (t, n, _) ->
+                                Row(
+                                    Modifier.fillMaxWidth().clickable { on.value = if (t in on.value) on.value - t else on.value + t },
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Checkbox(t in on.value, { on.value = if (it) on.value + t else on.value - t })
+                                    Text((if (t.isEmpty()) "(bo'sh)" else t) + "  ($n)", fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(onClick = {
+                        val ex = org.json.JSONArray(); items.forEach { if (it.first !in on.value) ex.put(it.first) }
+                        web?.js("applyFilter(${qs(ex.toString())})"); dlg = ""
+                    }) { Text("Qo'llash") }
+                },
+                dismissButton = { TextButton(onClick = { dlg = "" }) { Text("Bekor") } }
+            )
+        }
         "goto" -> {
             var a by remember { mutableStateOf("") }
             AlertDialog(

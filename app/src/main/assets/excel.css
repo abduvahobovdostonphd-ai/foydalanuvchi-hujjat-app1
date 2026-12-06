@@ -17,3 +17,6 @@ table#g{border-collapse:collapse;table-layout:fixed;background:#fff;}
 #ov{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:5;}
 #ov .dr{position:absolute;overflow:hidden;}
 #ov .dr.tx{font-size:11pt;white-space:pre-wrap;color:#333;overflow:visible;}
+#g td.fh{position:relative;padding-right:16px}
+#g td.fh::after{content:'▾';position:absolute;right:1px;top:1px;bottom:1px;width:14px;font-size:10px;line-height:14px;text-align:center;background:#f3f3f3;border:1px solid #bbb;color:#444;font-family:sans-serif}
+#g td.fa::after{background:#cfe3ff;color:#0b57d0}
