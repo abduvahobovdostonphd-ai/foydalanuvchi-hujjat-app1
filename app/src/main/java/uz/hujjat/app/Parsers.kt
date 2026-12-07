@@ -15,6 +15,7 @@ sealed interface Content {
     data class Pdf(val holder: PdfHolder) : Content
     class Docx(val bytes: ByteArray, val html: String) : Content
     class Xlsx(val bytes: ByteArray, val html: String) : Content
+    class Pptx(val bytes: ByteArray, val html: String, val media: Map<String, ByteArray>) : Content
 }
 
 /** uri: faylning asl manzili. Yangi (hali saqlanmagan) hujjatda null. */
@@ -60,14 +61,15 @@ object Parsers {
                 Content.Docx(docx, DocxHtml(pkg).render())
             }
 
-            "pptx", "ppsx" -> {
-                val rx = Regex("ppt/slides/slide(\\d+)\\.xml")
-                val files = readZip(ctx, uri) { rx.matches(it) }
-                val slides = files.entries
-                    .sortedBy { rx.matchEntire(it.key)!!.groupValues[1].toInt() }
-                    .map { ooxmlText(it.value) }
-                if (slides.isEmpty()) throw IllegalStateException("Slaydlar topilmadi.")
-                Content.Slides(slides)
+            "pptx", "ppsx", "pptm", "ppsm", "potx", "potm" -> {
+                Assets.ctx = ctx.applicationContext
+                val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: throw IllegalStateException("Faylni ochib bo'lmadi.")
+                if (!(bytes.size > 2 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()))
+                    throw IllegalStateException("Taqdimot fayli buzilgan yoki formati noto'g'ri.")
+                val pkg = readPackage(bytes)
+                if (!pkg.containsKey("ppt/presentation.xml")) throw IllegalStateException("Taqdimot fayli buzilgan: presentation.xml topilmadi.")
+                Content.Pptx(bytes, PptxIo.html(pkg), pkg.filterKeys { it.startsWith("ppt/media/") || it.startsWith("ppt/embeddings/") })
             }
 
             "xlsx", "xlsm", "xltx", "xltm" -> {

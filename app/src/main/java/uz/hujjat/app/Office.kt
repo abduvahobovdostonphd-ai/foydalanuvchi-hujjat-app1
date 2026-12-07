@@ -58,7 +58,7 @@ class JsBridge(private val onMsg: (String, String) -> Unit) {
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun HtmlView(html: String, bridge: JsBridge, modifier: Modifier, overview: Boolean = true, onWeb: (WebView) -> Unit) {
+fun HtmlView(html: String, bridge: JsBridge, modifier: Modifier, overview: Boolean = true, resolver: ((String) -> ByteArray?)? = null, onWeb: (WebView) -> Unit) {
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
@@ -81,6 +81,18 @@ fun HtmlView(html: String, bridge: JsBridge, modifier: Modifier, overview: Boole
                                 val st = ctx.assets.open("fonts/" + u.lastPathSegment)
                                 WebResourceResponse("font/ttf", null, 200, "OK", mapOf("Access-Control-Allow-Origin" to "*", "Cache-Control" to "max-age=86400"), st)
                             } catch (e: Exception) { null }
+                        }
+                        if (resolver != null && u.host == "doc.local" && (u.path ?: "").startsWith("/m/")) {
+                            val name = android.net.Uri.decode((u.encodedPath ?: "").removePrefix("/m/"))
+                            val data = try { resolver(name) } catch (e: Exception) { null }
+                            if (data != null) {
+                                val mime = when (name.substringAfterLast('.', "").lowercase()) {
+                                    "png" -> "image/png"; "jpg", "jpeg" -> "image/jpeg"; "gif" -> "image/gif"; "svg" -> "image/svg+xml"
+                                    "webp" -> "image/webp"; "bmp" -> "image/bmp"; else -> "application/octet-stream"
+                                }
+                                return WebResourceResponse(mime, null, 200, "OK", mapOf("Access-Control-Allow-Origin" to "*"), java.io.ByteArrayInputStream(data))
+                            }
+                            return WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), java.io.ByteArrayInputStream(ByteArray(0)))
                         }
                         return null
                     }

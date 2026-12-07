@@ -1,0 +1,54 @@
+@font-face{font-family:'Calibri';font-weight:400;font-style:normal;src:url(/fonts/Carlito-Regular.ttf) format('truetype');}
+@font-face{font-family:'Calibri';font-weight:700;font-style:normal;src:url(/fonts/Carlito-Bold.ttf) format('truetype');}
+@font-face{font-family:'Calibri';font-weight:400;font-style:italic;src:url(/fonts/Carlito-Italic.ttf) format('truetype');}
+@font-face{font-family:'Calibri';font-weight:700;font-style:italic;src:url(/fonts/Carlito-BoldItalic.ttf) format('truetype');}
+@font-face{font-family:'Carlito';font-weight:400;font-style:normal;src:url(/fonts/Carlito-Regular.ttf) format('truetype');}
+@font-face{font-family:'Carlito';font-weight:700;font-style:normal;src:url(/fonts/Carlito-Bold.ttf) format('truetype');}
+@font-face{font-family:'Carlito';font-weight:400;font-style:italic;src:url(/fonts/Carlito-Italic.ttf) format('truetype');}
+@font-face{font-family:'Carlito';font-weight:700;font-style:italic;src:url(/fonts/Carlito-BoldItalic.ttf) format('truetype');}
+@font-face{font-family:'Cambria';font-weight:400;font-style:normal;src:url(/fonts/Caladea-Regular.ttf) format('truetype');}
+@font-face{font-family:'Cambria';font-weight:700;font-style:normal;src:url(/fonts/Caladea-Bold.ttf) format('truetype');}
+@font-face{font-family:'Cambria';font-weight:400;font-style:italic;src:url(/fonts/Caladea-Italic.ttf) format('truetype');}
+@font-face{font-family:'Cambria';font-weight:700;font-style:italic;src:url(/fonts/Caladea-BoldItalic.ttf) format('truetype');}
+@font-face{font-family:'Caladea';font-weight:400;font-style:normal;src:url(/fonts/Caladea-Regular.ttf) format('truetype');}
+@font-face{font-family:'Caladea';font-weight:700;font-style:normal;src:url(/fonts/Caladea-Bold.ttf) format('truetype');}
+@font-face{font-family:'Caladea';font-weight:400;font-style:italic;src:url(/fonts/Caladea-Italic.ttf) format('truetype');}
+@font-face{font-family:'Caladea';font-weight:700;font-style:italic;src:url(/fonts/Caladea-BoldItalic.ttf) format('truetype');}
+@font-face{font-family:'Times New Roman';font-weight:400;font-style:normal;src:url(/fonts/LiberationSerif-Regular.ttf) format('truetype');}
+@font-face{font-family:'Times New Roman';font-weight:700;font-style:normal;src:url(/fonts/LiberationSerif-Bold.ttf) format('truetype');}
+@font-face{font-family:'Times New Roman';font-weight:400;font-style:italic;src:url(/fonts/LiberationSerif-Italic.ttf) format('truetype');}
+@font-face{font-family:'Times New Roman';font-weight:700;font-style:italic;src:url(/fonts/LiberationSerif-BoldItalic.ttf) format('truetype');}
+@font-face{font-family:'Liberation Serif';font-weight:400;font-style:normal;src:url(/fonts/LiberationSerif-Regular.ttf) format('truetype');}
+@font-face{font-family:'Liberation Serif';font-weight:700;font-style:normal;src:url(/fonts/LiberationSerif-Bold.ttf) format('truetype');}
+@font-face{font-family:'Liberation Serif';font-weight:400;font-style:italic;src:url(/fonts/LiberationSerif-Italic.ttf) format('truetype');}
+@font-face{font-family:'Liberation Serif';font-weight:700;font-style:italic;src:url(/fonts/LiberationSerif-BoldItalic.ttf) format('truetype');}
+@font-face{font-family:'Arial';font-weight:400;font-style:normal;src:url(/fonts/LiberationSans-Regular.ttf) format('truetype');}
+@font-face{font-family:'Arial';font-weight:700;font-style:normal;src:url(/fonts/LiberationSans-Bold.ttf) format('truetype');}
+@font-face{font-family:'Arial';font-weight:400;font-style:italic;src:url(/fonts/LiberationSans-Italic.ttf) format('truetype');}
+@font-face{font-family:'Arial';font-weight:700;font-style:italic;src:url(/fonts/LiberationSans-BoldItalic.ttf) format('truetype');}
+@font-face{font-family:'Liberation Sans';font-weight:400;font-style:normal;src:url(/fonts/LiberationSans-Regular.ttf) format('truetype');}
+@font-face{font-family:'Liberation Sans';font-weight:700;font-style:normal;src:url(/fonts/LiberationSans-Bold.ttf) format('truetype');}
+@font-face{font-family:'Liberation Sans';font-weight:400;font-style:italic;src:url(/fonts/LiberationSans-Italic.ttf) format('truetype');}
+@font-face{font-family:'Liberation Sans';font-weight:700;font-style:italic;src:url(/fonts/LiberationSans-BoldItalic.ttf) format('truetype');}
+@font-face{font-family:'Courier New';font-weight:400;font-style:normal;src:url(/fonts/LiberationMono-Regular.ttf) format('truetype');}
+@font-face{font-family:'Courier New';font-weight:700;font-style:normal;src:url(/fonts/LiberationMono-Bold.ttf) format('truetype');}
+@font-face{font-family:'Liberation Mono';font-weight:400;font-style:normal;src:url(/fonts/LiberationMono-Regular.ttf) format('truetype');}
+@font-face{font-family:'Liberation Mono';font-weight:700;font-style:normal;src:url(/fonts/LiberationMono-Bold.ttf) format('truetype');}
+@font-face{font-family:'Calibri Light';font-weight:400;font-style:normal;src:url(/fonts/Carlito-Regular.ttf) format('truetype');}
+@font-face{font-family:'Calibri Light';font-weight:700;font-style:normal;src:url(/fonts/Carlito-Bold.ttf) format('truetype');}
+@font-face{font-family:'Calibri Light';font-weight:400;font-style:italic;src:url(/fonts/Carlito-Italic.ttf) format('truetype');}
+@font-face{font-family:'Calibri Light';font-weight:700;font-style:italic;src:url(/fonts/Carlito-BoldItalic.ttf) format('truetype');}
+html,body{margin:0;padding:0;background:#4a4e55;color-scheme:light;}
+body{padding:8px 0 40px 0;-webkit-text-size-adjust:none;font-family:Carlito,Calibri,Roboto,sans-serif;}
+.sw{position:relative;margin:0 auto 14px auto;width:fit-content;max-width:100%;}
+.num{color:#c9ced6;font:12px sans-serif;margin:0 0 3px 2px;}
+.fr{position:relative;overflow:hidden;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.45);margin:0 auto;}
+.cv{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;background:#fff;}
+.nt{background:#fff;color:#222;font:13px sans-serif;padding:8px 10px;margin-top:4px;white-space:pre-wrap;border-radius:4px;}
+#pv{position:fixed;left:0;top:0;right:0;bottom:0;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:50;touch-action:pan-y;}
+#pbox{position:relative;background:#fff;overflow:hidden;flex:none;}
+#pcount{position:fixed;left:12px;bottom:10px;color:#aaa;font:13px sans-serif;z-index:60;}
+#pclose,#pnbtn{position:fixed;top:10px;z-index:60;color:#fff;background:rgba(40,40,40,.7);border-radius:20px;padding:6px 14px;font:14px sans-serif;}
+#pclose{right:10px;}#pnbtn{right:70px;}
+#pnotes{display:none;position:fixed;left:0;right:0;bottom:0;max-height:130px;overflow:auto;background:#fff;color:#111;font:14px sans-serif;padding:8px 12px;white-space:pre-wrap;z-index:55;}
+.tx p{min-height:1em;}
