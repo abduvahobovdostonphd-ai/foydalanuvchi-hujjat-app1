@@ -121,6 +121,9 @@ fun Root(initial: Uri?) {
     val lXlsx = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     ) { writePending(it) }
+    val lPptx = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.presentationml.presentation")
+    ) { writePending(it) }
     val lTxt = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { writePending(it) }
 
     val save: SaveFn = { kind, name, bytes ->
@@ -129,6 +132,7 @@ fun Root(initial: Uri?) {
             "pdf" -> lPdf.launch(name)
             "docx" -> lDocx.launch(name)
             "xlsx" -> lXlsx.launch(name)
+            "pptx" -> lPptx.launch(name)
             else -> lTxt.launch(name)
         }
     }

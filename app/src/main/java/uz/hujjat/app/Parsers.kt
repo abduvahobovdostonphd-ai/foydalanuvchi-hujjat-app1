@@ -69,7 +69,7 @@ object Parsers {
                     throw IllegalStateException("Taqdimot fayli buzilgan yoki formati noto'g'ri.")
                 val pkg = readPackage(bytes)
                 if (!pkg.containsKey("ppt/presentation.xml")) throw IllegalStateException("Taqdimot fayli buzilgan: presentation.xml topilmadi.")
-                Content.Pptx(bytes, PptxIo.html(pkg), pkg.filterKeys { it.startsWith("ppt/media/") || it.startsWith("ppt/embeddings/") })
+                Content.Pptx(bytes, PptxIo.html(pkg + (pkg["[Content_Types].xml"]?.let { mapOf("[Content_Types].xml" to it) } ?: emptyMap())), pkg.filterKeys { it.startsWith("ppt/media/") || it.startsWith("ppt/embeddings/") })
             }
 
             "xlsx", "xlsm", "xltx", "xltm" -> {

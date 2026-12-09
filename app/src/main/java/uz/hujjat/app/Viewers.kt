@@ -68,7 +68,7 @@ fun Viewer(
         is Content.Slides -> SlidesScreen(doc, c, onBack)
         is Content.Docx -> WordScreen(doc, c, onBack, save, toast)
         is Content.Xlsx -> ExcelScreen(doc, c, onBack, save, toast)
-        is Content.Pptx -> PptxScreen(doc, c, onBack, toast)
+        is Content.Pptx -> PptxScreen(doc, c, onBack, save, toast)
         is Content.Pdf -> PdfScreen(doc, c.holder, startPages, onBack, save, toast)
     }
 }
