@@ -58,15 +58,15 @@ class JsBridge(private val onMsg: (String, String) -> Unit) {
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun HtmlView(html: String, bridge: JsBridge, modifier: Modifier, overview: Boolean = true, resolver: ((String) -> ByteArray?)? = null, onWeb: (WebView) -> Unit) {
+fun HtmlView(html: String, bridge: JsBridge, modifier: Modifier, overview: Boolean = true, resolver: ((String) -> ByteArray?)? = null, zoomable: Boolean = true, onWeb: (WebView) -> Unit) {
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
             WebView(ctx).apply {
                 settings.javaScriptEnabled = true
-                settings.builtInZoomControls = true
+                settings.builtInZoomControls = zoomable
                 settings.displayZoomControls = false
-                settings.setSupportZoom(true)
+                settings.setSupportZoom(zoomable)
                 settings.useWideViewPort = true
                 settings.loadWithOverviewMode = overview
                 settings.allowFileAccess = false
@@ -81,6 +81,19 @@ fun HtmlView(html: String, bridge: JsBridge, modifier: Modifier, overview: Boole
                                 val st = ctx.assets.open("fonts/" + u.lastPathSegment)
                                 WebResourceResponse("font/ttf", null, 200, "OK", mapOf("Access-Control-Allow-Origin" to "*", "Cache-Control" to "max-age=86400"), st)
                             } catch (e: Exception) { null }
+                        }
+                        if (u.host == "doc.local" && (u.path ?: "").startsWith("/pdfjs/")) {
+                            val rel = (u.path ?: "").removePrefix("/")
+                            return try {
+                                val st = ctx.assets.open(rel)
+                                val mime = when (rel.substringAfterLast('.', "").lowercase()) {
+                                    "js", "mjs" -> "text/javascript"; "wasm" -> "application/wasm"; "icc" -> "application/octet-stream"
+                                    else -> "application/octet-stream"
+                                }
+                                WebResourceResponse(mime, null, 200, "OK", mapOf("Access-Control-Allow-Origin" to "*", "Cache-Control" to "max-age=86400"), st)
+                            } catch (e: Exception) {
+                                WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), java.io.ByteArrayInputStream(ByteArray(0)))
+                            }
                         }
                         if (resolver != null && u.host == "doc.local" && (u.path ?: "").startsWith("/m/")) {
                             val name = android.net.Uri.decode((u.encodedPath ?: "").removePrefix("/m/"))
