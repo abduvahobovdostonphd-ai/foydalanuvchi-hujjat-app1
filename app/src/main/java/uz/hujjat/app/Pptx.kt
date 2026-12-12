@@ -40,7 +40,7 @@ object PptxIo {
         val out = LinkedHashMap<String, ByteArray>()
         val main = "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"
         for ((k, v) in pkg) {
-            if (deleted.contains(k) || k.contains("vbaProject")) continue
+            if (deleted.contains(k) || k.contains("vbaProject") || k == "docProps/_stub") continue
             if (k == "[Content_Types].xml") {
                 var x = if (changed.has(k)) changed.getString(k) else String(v, Charsets.UTF_8)
                 x = x.replace(Regex("<Override[^>]*vbaProject[^>]*/>"), "").replace(Regex("<Default[^>]*vbaProject[^>]*/>"), "")
@@ -60,6 +60,16 @@ object PptxIo {
         val mk = media.keys()
         while (mk.hasNext()) { val n = mk.next(); out[n] = android.util.Base64.decode(media.getString(n), android.util.Base64.DEFAULT) }
         return writePackage(out)
+    }
+
+    fun htmlPpt(ppt: ByteArray): String {
+        val body = "<div id=\"list\"></div><div id=\"pv\"><div id=\"pbox\"></div><div id=\"pcount\"></div>" +
+            "<div id=\"pclose\">✕</div><div id=\"pnbtn\">Izoh</div><div id=\"pnotes\"></div></div>"
+        return "<!DOCTYPE html><html><head><meta charset=\"utf-8\">" +
+            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=yes\">" +
+            "<style>" + Assets.text("pptx.css") + "</style></head><body>" + body +
+            "<script>window.PPTB64=\"" + android.util.Base64.encodeToString(ppt, android.util.Base64.NO_WRAP) + "\";</script>" +
+            "<script>" + Assets.text("ppt.js") + "</script><script>" + Assets.text("pptx.js") + "</script></body></html>"
     }
 
     fun html(pkg: Map<String, ByteArray>): String {

@@ -122,11 +122,14 @@ object Parsers {
                 }
             }
 
-            "ppt" ->
-                throw IllegalStateException(
-                    "Eski .$ext formati hozircha qo'llab-quvvatlanmaydi. " +
-                        "Faylni .${ext}x formatida saqlab qayta urinib ko'ring."
-                )
+            "ppt", "pps", "pot" -> {
+                Assets.ctx = ctx.applicationContext
+                val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: throw IllegalStateException("Faylni ochib bo'lmadi.")
+                if (!(bytes.size > 8 && bytes[0] == 0xD0.toByte() && bytes[1] == 0xCF.toByte()))
+                    throw IllegalStateException("Bu eski PowerPoint (.$ext) fayli emas yoki buzilgan.")
+                Content.Pptx(writePackage(linkedMapOf("docProps/_stub" to ByteArray(0))), PptxIo.htmlPpt(bytes), emptyMap())
+            }
 
             else -> {
                 // kengaytma noma'lum yoki yo'q: fayl ichiga qarab Word ekanini aniqlaymiz

@@ -1178,7 +1178,7 @@ document.getElementById('pnbtn').addEventListener('click',function(e){e.stopProp
 })();
 // ================================================================== TAHRIRLASH
 document.getElementById('pv').style.display='none';
-var EDIT=false,sel=null,editing=null,undoS=[],redoS=[],dirtyP={},NM={},D0=Object.assign({},D.parts),isDirty=false,NSA='http://schemas.openxmlformats.org/drawingml/2006/main',NSP='http://schemas.openxmlformats.org/presentationml/2006/main',NSCT='http://schemas.openxmlformats.org/package/2006/content-types',NSPR='http://schemas.openxmlformats.org/package/2006/relationships';
+var EDIT=false,sel=null,editing=null,undoS=[],redoS=[],dirtyP={},NM=(D.fromPpt&&D.NM)||{},D0=D.fromPpt?{}:Object.assign({},D.parts),isDirty=false,NSA='http://schemas.openxmlformats.org/drawingml/2006/main',NSP='http://schemas.openxmlformats.org/presentationml/2006/main',NSCT='http://schemas.openxmlformats.org/package/2006/content-types',NSPR='http://schemas.openxmlformats.org/package/2006/relationships';
 function ser(root){return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+new XMLSerializer().serializeToString(root);}
 function touch(p){dirtyP[p]=1;}
 function flush(){Object.keys(dirtyP).forEach(function(p){if(xmlCache[p])D.parts[p]=ser(xmlCache[p]);});}
