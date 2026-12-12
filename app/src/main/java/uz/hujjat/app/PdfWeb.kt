@@ -54,7 +54,7 @@ private val PCOL = listOf(
 
 @Composable
 fun PdfWebScreen(
-    doc: Loaded, startPages: Boolean, onBack: () -> Unit, save: SaveFn, toast: (String) -> Unit
+    doc: Loaded, startPages: Boolean, mergeQueue: List<android.net.Uri>, onBack: () -> Unit, save: SaveFn, toast: (String) -> Unit
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -79,7 +79,7 @@ fun PdfWebScreen(
     var showOutline by remember { mutableStateOf(false) }
     var gotoDlg by remember { mutableStateOf(false) }
     var gotoText by remember { mutableStateOf("") }
-    var extras by remember { mutableStateOf(listOf<android.net.Uri>()) }
+    var extras by remember { mutableStateOf(mergeQueue) }
     val outBase = doc.name.substringBeforeLast('.').ifBlank { "hujjat" }
 
     fun js(c: String) { web?.evaluateJavascript(c, null) }
@@ -88,7 +88,7 @@ fun PdfWebScreen(
     val bridge = remember {
         JsBridge { type, data ->
             when (type) {
-                "ready" -> { total = data.toIntOrNull() ?: 0; if (startPages) js("pagesMode(true)") }
+                "ready" -> { val first = total == 0; total = data.toIntOrNull() ?: 0; if (first) { if (mergeQueue.isNotEmpty()) js("mergeUrls([" + mergeQueue.indices.joinToString(",") { "'/m/p$it'" } + "])") else if (startPages) js("pagesMode(true)") } }
                 "page" -> page = data.toIntOrNull() ?: 1
                 "zoom" -> zoom = data.toIntOrNull() ?: 100
                 "dirty" -> dirty = true

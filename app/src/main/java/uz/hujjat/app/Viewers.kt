@@ -58,6 +58,7 @@ typealias SaveFn = (kind: String, name: String, bytes: ByteArray) -> Unit
 fun Viewer(
     doc: Loaded,
     startPages: Boolean,
+    mergeQueue: List<android.net.Uri>,
     onBack: () -> Unit,
     save: SaveFn,
     toast: (String) -> Unit
@@ -69,7 +70,7 @@ fun Viewer(
         is Content.Docx -> WordScreen(doc, c, onBack, save, toast)
         is Content.Xlsx -> ExcelScreen(doc, c, onBack, save, toast)
         is Content.Pptx -> PptxScreen(doc, c, onBack, save, toast)
-        is Content.Pdf -> PdfWebScreen(doc, startPages, onBack, save, toast)
+        is Content.Pdf -> PdfWebScreen(doc, startPages, mergeQueue, onBack, save, toast)
     }
 }
 

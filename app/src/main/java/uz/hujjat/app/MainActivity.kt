@@ -58,6 +58,8 @@ fun Root(initial: Uri?) {
     var tab by remember { mutableIntStateOf(0) }
     var opened by remember { mutableStateOf<Loaded?>(null) }
     var startPages by remember { mutableStateOf(false) }
+    var scanning by remember { mutableStateOf(false) }
+    var mergeQueue by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var busyMsg by remember { mutableStateOf<String?>(null) }
     var recent by remember { mutableStateOf(Recent.get(ctx)) }
     var pending by remember { mutableStateOf<ByteArray?>(null) }
@@ -151,24 +153,12 @@ fun Root(initial: Uri?) {
     }
     val mergePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { list ->
         if (list.size >= 2) {
-            runBusy("PDF fayllar birlashtirilmoqda...") {
-                val b = withContext(Dispatchers.IO) { PdfTools.merge(ctx, list) }
-                save("pdf", "Birlashtirilgan.pdf", b)
-            }
+            mergeQueue = list.drop(1)
+            open(list.first())
         } else if (list.isNotEmpty()) {
             toast("Kamida 2 ta PDF tanlang")
         }
     }
-    val scanFile = remember { File(ctx.cacheDir, "scan/scan.jpg").also { it.parentFile?.mkdirs() } }
-    val scanLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        if (ok) {
-            runBusy("PDF yaratilmoqda...") {
-                val b = withContext(Dispatchers.IO) { PdfTools.photoToPdf(scanFile) }
-                save("pdf", "Skan_${System.currentTimeMillis() / 1000}.pdf", b)
-            }
-        }
-    }
-
     LaunchedEffect(initial) {
         if (initial != null) open(initial)
     }
@@ -180,18 +170,20 @@ fun Root(initial: Uri?) {
             if (c is Content.Pdf) c.holder.close()
         }
     }
-    BackHandler(enabled = current != null) { opened = null }
+    BackHandler(enabled = current != null && !scanning) { opened = null; mergeQueue = emptyList() }
 
     HujjatTheme(dark) {
         Box(Modifier.fillMaxSize()) {
-            if (current != null) {
-                Viewer(current, startPages, { opened = null }, save, toast)
+            if (scanning) {
+                ScannerScreen({ scanning = false }, save, toast)
+            } else if (current != null) {
+                Viewer(current, startPages, mergeQueue, { opened = null; mergeQueue = emptyList() }, save, toast)
             } else {
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     bottomBar = {
                         NavigationBar {
-                            val items = listOf("⌂" to "Bosh", "▤" to "Fayllar", "✦" to "Asboblar", "⚙" to "Sozlamalar")
+                            val items = listOf("⌂" to "Bosh", "▤" to "Fayllar", "✦" to "Imkoniyatlar", "⚙" to "Sozlamalar")
                             items.forEachIndexed { i, (icon, label) ->
                                 NavigationBarItem(
                                     selected = tab == i,
@@ -232,10 +224,7 @@ fun Root(initial: Uri?) {
                             2 -> ToolsScreen(
                                 onMerge = { mergePicker.launch(arrayOf("application/pdf")) },
                                 onSplit = { pdfSplitPicker.launch(arrayOf("application/pdf")) },
-                                onScan = {
-                                    scanFile.parentFile?.mkdirs()
-                                    scanLauncher.launch(FileProvider.getUriForFile(ctx, Share.AUTHORITY, scanFile))
-                                },
+                                onScan = { scanning = true },
                                 onSoon = { toast("Bu funksiya keyingi versiyada qo'shiladi") }
                             )
                             else -> SettingsScreen(

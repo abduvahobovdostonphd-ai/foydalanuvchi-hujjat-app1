@@ -236,7 +236,7 @@ fun ToolsScreen(
         Tool("Parol qo'yish", "PDF va ofis fayllarini himoyalash", false, onSoon)
     )
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        AppBar("Asboblar")
+        AppBar("Imkoniyatlar")
         Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             tools.chunked(2).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
