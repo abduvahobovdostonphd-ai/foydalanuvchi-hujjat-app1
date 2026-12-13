@@ -343,13 +343,25 @@ function solveH(src,dst){ // dst(u,v)->src(x,y): 8 noma'lum
  for(i=n-1;i>=0;i--){var s=M[i][n];for(var j=i+1;j<n;j++)s-=M[i][j]*x8[j];x8[i]=s/M[i][i];}
  return x8;
 }
+// sifatli kichraytirish: yarmidan bosqichma-bosqich (aliasing / moire bo'lmasligi uchun)
+function downscale(img,tw,th){
+ var cw=img.width,ch=img.height,src=img,c;
+ if(tw>=cw&&th>=ch){c=document.createElement('canvas');c.width=cw;c.height=ch;c.getContext('2d').drawImage(img,0,0);return c;}
+ while(cw/2>=tw||ch/2>=th){
+  var nw=Math.max(tw,Math.ceil(cw/2)),nh=Math.max(th,Math.ceil(ch/2));
+  c=document.createElement('canvas');c.width=nw;c.height=nh;var x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(src,0,0,nw,nh);
+  src=c;cw=nw;ch=nh;
+ }
+ c=document.createElement('canvas');c.width=tw;c.height=th;var x2=c.getContext('2d');x2.imageSmoothingEnabled=true;x2.imageSmoothingQuality='high';x2.drawImage(src,0,0,tw,th);
+ return c;
+}
 function warp(img,q,maxSide){
  var wT=Math.max(dist(q[0],q[1]),dist(q[3],q[2])),hT=Math.max(dist(q[0],q[3]),dist(q[1],q[2]));
  var k=Math.min(1,maxSide/Math.max(wT,hT));
  var ow=Math.max(8,Math.round(wT*k)),oh=Math.max(8,Math.round(hT*k));
- var qs=q,sf=Math.min(1,(Math.max(ow,oh)*1.5)/Math.max(wT,hT));
+ var qs=q,sf=Math.min(1,Math.max(ow/Math.max(1,wT),oh/Math.max(1,hT))*1.02);
  var sw=Math.max(8,Math.round(img.width*sf)),sh=Math.max(8,Math.round(img.height*sf));
- var sc=document.createElement('canvas');sc.width=sw;sc.height=sh;var sx=sc.getContext('2d');sx.imageSmoothingEnabled=true;sx.imageSmoothingQuality='high';sx.drawImage(img,0,0,sw,sh);
+ var sc=downscale(img,sw,sh),sx=sc.getContext('2d');
  var S=sx.getImageData(0,0,sw,sh),sd=S.data;
  qs=q.map(function(p){return [p[0]*sw/img.width,p[1]*sh/img.height];});
  var H=solveH(qs,[[0,0],[ow,0],[ow,oh],[0,oh]]);
@@ -467,8 +479,12 @@ function zbucket(){var z=view.fit?view.s/view.fit:1;return z>2.2?3:z>1.25?2:1;}
 function previewOf(P){
  var zb=gesturing&&prevCache&&prevCache.P===P&&prevCache.key===key(P)?prevCache.zb:zbucket();
  if(prevCache&&prevCache.P===P&&prevCache.key===key(P)&&prevCache.zb>=zb)return prevCache.c;
- var base=Math.max(stage.clientWidth,stage.clientHeight)*Math.min(2.5,devicePixelRatio||1);
- var c=toCanvas(result(P,Math.max(1000,Math.min(3400,base*(zb===1?1:zb===2?2:3.2)))));
+ var q=P.quad,wT=Math.max(dist(q[0],q[1]),dist(q[3],q[2])),hT=Math.max(dist(q[0],q[3]),dist(q[1],q[2])),a=wT/Math.max(1,hT);
+ if(P.rot%180)a=1/a;
+ var Wp=Math.max(50,stage.clientWidth-24),Hp=Math.max(50,stage.clientHeight-24),dw,dh;
+ if(Wp/Hp<a){dw=Wp;dh=Wp/a;}else{dh=Hp;dw=Hp*a;}
+ var dpr=window.devicePixelRatio||1,disp=Math.max(dw,dh)*dpr; // ekrandagi aniq piksel o'lchami (1:1)
+ var c=toCanvas(result(P,Math.max(700,Math.min(3400,disp*(zb===1?1:zb===2?2:3.2)))));
  prevCache={P:P,key:key(P),c:c,zb:zb};return c;
 }
 function key(P){return [P.filter,P.rot,P.bright,P.contrast,P.quad.join(',')].join('|');}
