@@ -224,16 +224,18 @@ fun ToolsScreen(
     onMerge: () -> Unit,
     onSplit: () -> Unit,
     onScan: () -> Unit,
-    onSoon: () -> Unit
+    onConvert: () -> Unit,
+    onOcr: () -> Unit,
+    onPassword: () -> Unit
 ) {
     data class Tool(val title: String, val hint: String, val ready: Boolean, val action: () -> Unit)
     val tools = listOf(
         Tool("PDF birlashtirish", "Bir nechta PDF'ni bitta qilish", true, onMerge),
         Tool("PDF ajratish", "Sahifalarni alohida fayl qilish", true, onSplit),
         Tool("Skaner", "Kamera bilan hujjatni PDF'ga olish", true, onScan),
-        Tool("Konvertor", "DOCX ⇄ PDF, XLSX ⇄ CSV", false, onSoon),
-        Tool("Rasmdan matn", "Surat ichidagi matnni ajratib olish", false, onSoon),
-        Tool("Parol qo'yish", "PDF va ofis fayllarini himoyalash", false, onSoon)
+        Tool("Konvertor", "Rasm, PDF, Word, Excel, CSV o'zaro", true, onConvert),
+        Tool("Rasmdan matn", "Surat ichidagi matnni ajratib olish (OCR)", true, onOcr),
+        Tool("Parol qo'yish", "PDF faylni parol bilan himoyalash", true, onPassword)
     )
     Column(Modifier.verticalScroll(rememberScrollState())) {
         AppBar("Imkoniyatlar")

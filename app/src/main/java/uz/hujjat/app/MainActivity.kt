@@ -59,6 +59,7 @@ fun Root(initial: Uri?) {
     var opened by remember { mutableStateOf<Loaded?>(null) }
     var startPages by remember { mutableStateOf(false) }
     var scanning by remember { mutableStateOf(false) }
+    var tool by remember { mutableStateOf<String?>(null) }
     var mergeQueue by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var busyMsg by remember { mutableStateOf<String?>(null) }
     var recent by remember { mutableStateOf(Recent.get(ctx)) }
@@ -127,6 +128,8 @@ fun Root(initial: Uri?) {
         ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.presentationml.presentation")
     ) { writePending(it) }
     val lTxt = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { writePending(it) }
+    val lZip = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { writePending(it) }
+    val lCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { writePending(it) }
 
     val save: SaveFn = { kind, name, bytes ->
         pending = bytes
@@ -135,6 +138,8 @@ fun Root(initial: Uri?) {
             "docx" -> lDocx.launch(name)
             "xlsx" -> lXlsx.launch(name)
             "pptx" -> lPptx.launch(name)
+            "zip" -> lZip.launch(name)
+            "csv" -> lCsv.launch(name)
             else -> lTxt.launch(name)
         }
     }
@@ -170,12 +175,17 @@ fun Root(initial: Uri?) {
             if (c is Content.Pdf) c.holder.close()
         }
     }
-    BackHandler(enabled = current != null && !scanning) { opened = null; mergeQueue = emptyList() }
+    BackHandler(enabled = current != null && !scanning && tool == null) { opened = null; mergeQueue = emptyList() }
 
     HujjatTheme(dark) {
         Box(Modifier.fillMaxSize()) {
             if (scanning) {
                 ScannerScreen({ scanning = false }, save, toast)
+            } else if (tool != null && current == null) {
+                when (tool) {
+                    "ocr" -> OcrScreen({ tool = null }, save, toast)
+                    else -> ToolkitScreen(tool!!, { tool = null }, save, toast) { u -> tool = null; open(u) }
+                }
             } else if (current != null) {
                 Viewer(current, startPages, mergeQueue, { opened = null; mergeQueue = emptyList() }, save, toast)
             } else {
@@ -225,7 +235,9 @@ fun Root(initial: Uri?) {
                                 onMerge = { mergePicker.launch(arrayOf("application/pdf")) },
                                 onSplit = { pdfSplitPicker.launch(arrayOf("application/pdf")) },
                                 onScan = { scanning = true },
-                                onSoon = { toast("Bu funksiya keyingi versiyada qo'shiladi") }
+                                onConvert = { tool = "convert" },
+                                onOcr = { tool = "ocr" },
+                                onPassword = { tool = "password" }
                             )
                             else -> SettingsScreen(
                                 dark = dark,
