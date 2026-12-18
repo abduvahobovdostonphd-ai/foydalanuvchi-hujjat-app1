@@ -310,7 +310,7 @@ private object Ocr {
 fun OcrScreen(onBack: () -> Unit, save: SaveFn, toast: (String) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var lang by remember { mutableStateOf("uzb+eng") }
+    var lang by remember { mutableStateOf("uzb") }
     var text by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf<String?>(null) }
     var camFile by remember { mutableStateOf<File?>(null) }
@@ -367,9 +367,9 @@ fun OcrScreen(onBack: () -> Unit, save: SaveFn, toast: (String) -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Panel("Til", "To'g'ri tilni tanlang, aniqlik shunga bog'liq.") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(lang == "uzb+eng", { lang = "uzb+eng" }, label = { Text("Lotin") })
+                        FilterChip(lang == "uzb", { lang = "uzb" }, label = { Text("Lotin") })
                         FilterChip(lang == "uzb_cyrl+rus", { lang = "uzb_cyrl+rus" }, label = { Text("Kirill") })
-                        FilterChip(lang == "uzb+uzb_cyrl+rus+eng", { lang = "uzb+uzb_cyrl+rus+eng" }, label = { Text("Hammasi") })
+                        FilterChip(lang == "uzb+uzb_cyrl+rus", { lang = "uzb+uzb_cyrl+rus" }, label = { Text("Hammasi") })
                     }
                 }
                 Panel("Rasm", "Hujjat tekis va yorug' joyda olingan bo'lsa, natija yaxshi chiqadi. Internet kerak emas.") {
